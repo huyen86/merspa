@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Office 3D – Văn phòng nhân viên AI</title>
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="scene"></div>
+
+<header id="topbar" class="panel">
+  <div class="brand"><span class="logo">◆</span><b id="companyName">AI Office</b><span class="mode" id="modeBadge">DEMO</span></div>
+  <nav>
+    <button class="primary" data-act="newGoal">🎯 Giao mục tiêu</button>
+    <button data-open="boardModal">📋 Bảng công việc <span id="taskCount" class="pill">0</span></button>
+    <button data-open="marketModal">🌏 Thị trường</button>
+    <button data-open="inboxModal">💬 Hộp thư kênh <span id="inboxCount" class="pill">0</span></button>
+    <button data-open="settingsModal">⚙️ Cài đặt</button>
+  </nav>
+</header>
+
+<aside id="log" class="panel"><div class="log-h">Nhật ký hoạt động</div><div id="logList"></div></aside>
+<div id="hint">Kéo để xoay · Cuộn để zoom · Bấm vào nhân viên để làm việc · Bấm Owner để giao mục tiêu</div>
+
+<!-- Agent side panel -->
+<aside id="side" class="panel hidden">
+  <div class="side-h">
+    <div class="avatar" id="sAvatar"></div>
+    <div><div id="sName" class="s-name"></div><div id="sRole" class="s-role"></div></div>
+    <span id="sStatus" class="status"></span>
+    <button class="x" id="sClose" title="Đóng">✕</button>
+  </div>
+  <div class="tabs" id="sTabs">
+    <button data-tab="chat" class="on">💬 Trao đổi</button>
+    <button data-tab="tasks">📌 Công việc</button>
+    <button data-tab="tools">🧰 Công cụ</button>
+  </div>
+  <div class="tab on" id="tab-chat">
+    <div id="chatList" class="chat"></div>
+    <form id="chatForm"><textarea id="chatInput" rows="2" placeholder="Giao việc nhanh hoặc hỏi ý kiến… (Enter gửi, Shift+Enter xuống dòng)"></textarea><button class="primary">Gửi</button></form>
+  </div>
+  <div class="tab" id="tab-tasks"><div id="sTasks"></div></div>
+  <div class="tab" id="tab-tools"><div id="sTools"></div></div>
+</aside>
+
+<!-- Goal modal -->
+<div class="modal hidden" id="goalModal"><div class="card mid panel">
+  <div class="card-h"><h2>🎯 Owner giao mục tiêu cho CEO</h2><button class="x" data-close>✕</button></div>
+  <p class="muted">CEO sẽ phân tích, xây chiến lược và chia việc cho từng phòng ban. Bạn duyệt kế hoạch rồi bấm chạy — hoặc bật tự động.</p>
+  <label>Mục tiêu (kết quả muốn đạt)</label>
+  <textarea id="gGoal" rows="2" placeholder="VD: Tăng doanh thu online 30% trong quý 1, có 200 đơn từ khách Hàn Quốc qua KakaoTalk"></textarea>
+  <label>Định hướng / ràng buộc</label>
+  <textarea id="gDir" rows="2" placeholder="VD: Tập trung TikTok + Facebook, giữ giá cao cấp, không giảm giá sâu"></textarea>
+  <div class="row">
+    <div><label>Thời hạn</label><input id="gDeadline" placeholder="VD: 31/03/2027"></div>
+    <div><label>Ngân sách / nguồn lực</label><input id="gBudget" placeholder="VD: 50 triệu/tháng quảng cáo"></div>
+  </div>
+  <label>KPI mong muốn</label>
+  <input id="gKpi" placeholder="VD: 200 đơn, CPA &lt; 80k, phản hồi khách &lt; 5 phút">
+  <label class="check"><input type="checkbox" id="gAuto"> Chạy tự động: lập kế hoạch → triển khai → CEO review → báo cáo tổng kết</label>
+  <div class="actions"><button class="primary" id="gSubmit">🚀 Giao cho CEO lập chiến lược</button></div>
+  <div id="goalHistory"></div>
+</div></div>
+
+<!-- Board modal -->
+<div class="modal hidden" id="boardModal"><div class="card wide panel" id="boardBody"></div></div>
+
+<!-- Task modal -->
+<div class="modal hidden" id="taskModal"><div class="card mid panel" id="taskBody"></div></div>
+
+<!-- Market modal -->
+<div class="modal hidden" id="marketModal"><div class="card wide panel" id="marketBody"></div></div>
+
+<!-- Inbox modal -->
+<div class="modal hidden" id="inboxModal"><div class="card wide panel">
+  <div class="card-h"><h2>💬 Hộp thư đa kênh</h2><span id="relayState" class="chip"></span><button class="x" data-close>✕</button></div>
+  <div class="inbox">
+    <div style="display:flex;flex-direction:column;gap:8px;min-height:0">
+      <div class="convs" id="convList" style="flex:1"></div>
+      <button class="sm" data-act="sampleMsg">＋ Tạo tin nhắn khách mẫu (thử nghiệm)</button>
+    </div>
+    <div class="thread" id="thread"></div>
+  </div>
+</div></div>
+
+<!-- Settings modal -->
+<div class="modal hidden" id="settingsModal"><div class="card mid panel">
+  <div class="card-h"><h2>⚙️ Cài đặt</h2><button class="x" data-close>✕</button></div>
+  <h3 class="sec">Hồ sơ doanh nghiệp (mọi nhân viên đều đọc)</h3>
+  <div class="row">
+    <div><label>Tên doanh nghiệp</label><input id="cName"></div>
+    <div><label>Website</label><input id="cWeb" placeholder="https://..."></div>
+  </div>
+  <label>Sản phẩm / dịch vụ</label><textarea id="cProduct" rows="2"></textarea>
+  <label>Khách hàng mục tiêu & thị trường</label><textarea id="cAudience" rows="2" placeholder="VD: Nữ 25-40, Việt Nam & Hàn Quốc"></textarea>
+  <div class="row">
+    <div><label>Giọng thương hiệu</label><input id="cVoice"></div>
+    <div><label>Ghi chú khác (giá, chính sách, USP…)</label><input id="cNotes"></div>
+  </div>
+
+  <h3 class="sec">Thị trường mục tiêu (bộ phận Marketing phụ trách)</h3>
+  <div id="cMarkets" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 12px"></div>
+  <label>Thị trường khác / ghi chú thị trường</label><input id="cMarketsExtra" placeholder="VD: Nhật Bản (tiếng Nhật, LINE, Rakuten); ưu tiên Hàn Quốc trong Q1">
+
+  <h3 class="sec">Bộ não AI</h3>
+  <div class="row">
+    <div><label>Nhà cung cấp</label><select id="sProvider">
+      <option value="demo">Demo (không cần key – câu trả lời mẫu)</option>
+      <option value="anthropic">Anthropic Claude</option>
+      <option value="openai">OpenAI / tương thích OpenAI (OpenRouter, Gemini…)</option>
+    </select></div>
+    <div><label>Model</label><input id="sModel" placeholder="claude-sonnet-5-5"></div>
+  </div>
+  <label>API key <span class="muted">(chỉ lưu trong trình duyệt này, không đưa lên GitHub)</span></label><input id="sKey" type="password" autocomplete="off">
+  <label>Base URL (chỉ cho OpenAI-compatible)</label><input id="sBase" placeholder="https://api.openai.com/v1">
+
+  <h3 class="sec">GitHub – cho nhân viên IT sửa website</h3>
+  <div class="row">
+    <div><label>Repo website (owner/tên-repo)</label><input id="sRepo" placeholder="tencuaban/website"></div>
+    <div><label>Nhánh chính</label><input id="sBranch" placeholder="main"></div>
+  </div>
+  <label>GitHub token (fine-grained, quyền Contents + Pull requests: Read & write cho đúng repo)</label><input id="sGh" type="password" autocomplete="off">
+
+  <h3 class="sec">Kênh chat thật (WhatsApp / KakaoTalk / Messenger)</h3>
+  <div class="row">
+    <div><label>Relay server URL</label><input id="sRelay" placeholder="https://ai-office-relay.onrender.com"></div>
+    <div><label>Relay token</label><input id="sRelayTok" type="password" autocomplete="off"></div>
+  </div>
+  <p class="muted">Xem README → mục “Kết nối kênh chat” để dựng relay server (miễn phí trên Render/Railway).</p>
+
+  <div class="actions">
+    <button class="primary" id="sSave">💾 Lưu cài đặt</button>
+    <button data-act="exportJson">⬇ Sao lưu dữ liệu</button>
+    <button data-act="importJson">⬆ Khôi phục</button>
+    <button data-act="resetAll">🗑 Xoá toàn bộ</button>
+  </div>
+  <input type="file" id="importFile" accept=".json" class="hidden">
+</div></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
