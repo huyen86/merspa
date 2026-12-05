@@ -7,7 +7,7 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 marked.setOptions({ breaks: true, gfm: true });
-const md = s => DOMPurify.sanitize(marked.parse(String(s || '')));
+const md = s => DOMPurify.sanitize(marked.parse(String(s || '')), { ADD_ATTR: ['target'] }).replace(/<a href=/g, '<a target="_blank" rel="noopener" href=');
 const uid = () => Math.random().toString(36).slice(2, 10);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const hex = n => '#' + n.toString(16).padStart(6, '0');
@@ -113,7 +113,7 @@ const QUICK = {
 // ================= State =================
 const KEY = 'aiOffice.v1';
 const DEFAULT = () => ({
-  settings: { provider: 'demo', apiKey: '', model: 'claude-sonnet-5-5', baseUrl: 'https://api.openai.com/v1', ghToken: '', ghRepo: '', ghBranch: 'main', relayUrl: '', relayToken: '' },
+  settings: { provider: 'demo', apiKey: '', model: 'claude-sonnet-5-5', baseUrl: 'https://api.openai.com/v1', webSearch: true, ghToken: '', ghRepo: '', ghBranch: 'main', relayUrl: '', relayToken: '' },
   company: { name: 'Công ty của tôi', product: '', website: '', audience: '', voice: 'Thân thiện, chuyên nghiệp', notes: '', markets: ['cn', 'kr', 'cis', 'en'], marketsExtra: '' },
   chats: {}, goals: [], activeGoal: null, log: [], inbox: [], relayAfter: 0, devFiles: [], devTree: [],
 });
@@ -157,19 +157,38 @@ function mergeMsgs(msgs) {
   while (out.length && out[0].role !== 'user') out.shift();
   return out;
 }
-async function llm({ system, messages, kind = 'chat', agentId, ctx = {}, maxTokens = 4096 }) {
+const SEARCH_AGENTS = ['research', 'ads', 'content', 'ceo', 'care'];
+const canSearch = id => S.settings.provider === 'anthropic' && S.settings.webSearch !== false && SEARCH_AGENTS.includes(id);
+const SEARCH_RULE = `\n\nBạn có công cụ tìm kiếm web (web_search). Với câu hỏi cần dữ liệu thật (đối thủ, giá, review, số bài viết, xu hướng, quảng cáo đang chạy…), hãy chủ động tìm nhiều lượt với từ khoá bằng ngôn ngữ của thị trường (vd tiếng Hàn cho Naver, tiếng Trung cho Xiaohongshu/Dianping). Phân biệt rõ: số liệu đọc được từ nguồn (ghi nguồn), số ước tính (ghi "ước tính"), và điều chưa xác minh được (nói thẳng là chưa tìm thấy, gợi ý cách kiểm tra thủ công). Không bịa số liệu.`;
+async function llm({ system, messages, kind = 'chat', agentId, ctx = {}, maxTokens = 4096, search = false }) {
   const st = S.settings;
   if (isDemo()) return mockLLM(kind, agentId, ctx, messages);
   messages = mergeMsgs(messages);
   if (st.provider === 'anthropic') {
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-api-key': st.apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-      body: JSON.stringify({ model: st.model || 'claude-sonnet-5-5', max_tokens: maxTokens, system, messages }),
-    });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.error?.message || `HTTP ${r.status}`);
-    return (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n');
+    const body = { model: st.model || 'claude-sonnet-5-5', max_tokens: search ? Math.max(maxTokens, 8000) : maxTokens, system: search ? system + SEARCH_RULE : system };
+    if (search) body.tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: 10 }];
+    const blocks = []; let searches = 0;
+    for (let round = 0; round < 5; round++) {
+      const msgs = blocks.length ? [...messages, { role: 'assistant', content: blocks }] : messages;
+      const r = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-api-key': st.apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+        body: JSON.stringify({ ...body, messages: msgs }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error?.message || `HTTP ${r.status}`);
+      blocks.push(...(j.content || []));
+      searches += j.usage?.server_tool_use?.web_search_requests || 0;
+      if (j.stop_reason !== 'pause_turn') break;
+    }
+    let text = ''; let prevText = true;
+    for (const b of blocks) { if (b.type === 'text') { text += (!prevText && text ? '\n\n' : '') + b.text; prevText = true; } else prevText = false; }
+    text = text.trim();
+    const src = new Map();
+    for (const b of blocks) for (const c of b.citations || []) if (c.url && !src.has(c.url)) src.set(c.url, c.title || c.url);
+    if (src.size) text += `\n\n---\n**Nguồn tham khảo (${searches} lượt tìm kiếm):**\n` + [...src].map(([u, t]) => `- [${t.replace(/[\[\]]/g, '')}](${u})`).join('\n');
+    if (searches && agentId) log(agentId, `Đã tra cứu web ${searches} lượt`);
+    return text;
   }
   const r = await fetch((st.baseUrl || 'https://api.openai.com/v1').replace(/\/$/, '') + '/chat/completions', {
     method: 'POST',
@@ -520,7 +539,7 @@ async function sendChat(id, text) {
     if (g) sys += `\n\n# Mục tiêu công ty hiện tại\n${g.goal}\n${(g.strategy || '').slice(0, 1500)}`;
     if (id === 'ceo' && g) sys += `\n\n# Tiến độ\n${g.tasks.map(t => `- [${t.key}] ${t.title} (${agent(t.assignee).name}): ${STATUS_T[t.status]}`).join('\n')}`;
     if (id === 'dev') sys += devCtx();
-    const out = await llm({ system: sys, messages: msgs, kind: 'chat', agentId: id, ctx: { text } });
+    const out = await llm({ system: sys, messages: msgs, kind: 'chat', agentId: id, ctx: { text }, search: canSearch(id) });
     h.push({ role: 'assistant', content: out, ts: Date.now() });
     log(id, 'Đã trả lời Owner');
   } catch (e) { ok = false; h.push({ role: 'note', content: '⚠️ ' + e.message }); log(id, 'Lỗi: ' + e.message, 'err'); }
@@ -604,7 +623,7 @@ async function runTask(g, t, feedback) {
   user += `\nHãy hoàn thành nhiệm vụ và trình bày kết quả HOÀN CHỈNH bằng markdown, cụ thể, sẵn sàng sử dụng ngay (không chỉ là dàn ý).`;
   let ok = true;
   try {
-    t.output = await llm({ system: sysFor(a.id, t.market), messages: [{ role: 'user', content: user }], kind: 'task', agentId: a.id, ctx: { g, t, feedback }, maxTokens: 6000 });
+    t.output = await llm({ system: sysFor(a.id, t.market), messages: [{ role: 'user', content: user }], kind: 'task', agentId: a.id, ctx: { g, t, feedback }, maxTokens: 6000, search: canSearch(a.id) });
     t.status = 'review'; t.doneAt = Date.now();
     log(a.id, 'Nộp kết quả: ' + t.title);
   } catch (e) { ok = false; t.status = 'error'; t.error = e.message; log(a.id, `Lỗi ở "${t.title}": ${e.message}`, 'err'); }
@@ -888,14 +907,14 @@ function fillSettings() {
   const s = S.settings, c = S.company;
   $('#cName').value = c.name; $('#cWeb').value = c.website; $('#cProduct').value = c.product; $('#cAudience').value = c.audience; $('#cVoice').value = c.voice; $('#cNotes').value = c.notes; $('#cMarketsExtra').value = c.marketsExtra || '';
   $('#cMarkets').innerHTML = Object.entries(MARKETS).map(([k, m]) => `<label class="check" style="margin:4px 0"><input type="checkbox" value="${k}" ${(c.markets || []).includes(k) ? 'checked' : ''}> ${esc(m.name)}</label>`).join('');
-  $('#sProvider').value = s.provider; $('#sModel').value = s.model; $('#sKey').value = s.apiKey; $('#sBase').value = s.baseUrl;
+  $('#sProvider').value = s.provider; $('#sModel').value = s.model; $('#sKey').value = s.apiKey; $('#sBase').value = s.baseUrl; $('#sSearch').checked = s.webSearch !== false;
   $('#sRepo').value = s.ghRepo; $('#sBranch').value = s.ghBranch; $('#sGh').value = s.ghToken; $('#sRelay').value = s.relayUrl; $('#sRelayTok').value = s.relayToken;
 }
 $('#sProvider').onchange = () => { const p = $('#sProvider').value; if (p === 'anthropic' && !/claude/.test($('#sModel').value)) $('#sModel').value = 'claude-sonnet-5-5'; if (p === 'openai' && /claude/.test($('#sModel').value)) $('#sModel').value = 'gpt-4o-mini'; };
 $('#sSave').onclick = () => {
   Object.assign(S.company, { name: $('#cName').value.trim() || 'Công ty của tôi', website: $('#cWeb').value.trim(), product: $('#cProduct').value.trim(), audience: $('#cAudience').value.trim(), voice: $('#cVoice').value.trim(), notes: $('#cNotes').value.trim(), markets: [...document.querySelectorAll('#cMarkets input:checked')].map(i => i.value), marketsExtra: $('#cMarketsExtra').value.trim() });
   updateMktZone();
-  Object.assign(S.settings, { provider: $('#sProvider').value, model: $('#sModel').value.trim(), apiKey: $('#sKey').value.trim(), baseUrl: $('#sBase').value.trim(), ghRepo: $('#sRepo').value.trim().replace(/^https:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/$/, ''), ghBranch: $('#sBranch').value.trim() || 'main', ghToken: $('#sGh').value.trim(), relayUrl: $('#sRelay').value.trim(), relayToken: $('#sRelayTok').value.trim() });
+  Object.assign(S.settings, { provider: $('#sProvider').value, model: $('#sModel').value.trim(), apiKey: $('#sKey').value.trim(), baseUrl: $('#sBase').value.trim(), webSearch: $('#sSearch').checked, ghRepo: $('#sRepo').value.trim().replace(/^https:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/$/, ''), ghBranch: $('#sBranch').value.trim() || 'main', ghToken: $('#sGh').value.trim(), relayUrl: $('#sRelay').value.trim(), relayToken: $('#sRelayTok').value.trim() });
   save(); applyBranding(); closeModal('settingsModal'); log('owner', 'Cập nhật cài đặt'); pollRelay(); if (openId) renderTools();
 };
 function applyBranding() {
