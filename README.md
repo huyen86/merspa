@@ -77,6 +77,8 @@ Vào **⚙️ Cài đặt → Bộ não AI**:
 
 - **Anthropic Claude** (khuyên dùng): tạo API key tại console.anthropic.com → dán vào ô API key, model `claude-sonnet-5-5` (cân bằng tốc độ/chất lượng) hoặc `claude-opus-5-5` (cho CEO và các việc khó, đắt hơn).
 - **OpenAI hoặc tương thích OpenAI** (OpenRouter, Gemini OpenAI-compatible, Groq…): chọn "OpenAI / tương thích", nhập Base URL và model tương ứng.
+- **Thủ công (miễn phí API)**: không cần key. Mỗi khi nhân viên cần làm việc, AI Office hiện hộp thoại chứa yêu cầu soạn sẵn (vai trò, hồ sơ doanh nghiệp, thị trường, đầu vào từ đồng nghiệp). Bạn bấm Copy, dán vào claude.ai hoặc Gemini, rồi dán câu trả lời ngược lại. Bảng công việc, CEO review và báo cáo vẫn chạy đầy đủ.
+- **Gemini miễn phí**: lấy key tại aistudio.google.com, chọn "OpenAI / tương thích", Base URL `https://generativelanguage.googleapis.com/v1beta/openai/`, model Flash đang miễn phí. Giới hạn lượt/ngày thấp; ở gói miễn phí, dữ liệu có thể được Google dùng để cải thiện sản phẩm.
 - **Demo**: không cần key, mọi nhân viên trả lời bằng nội dung mẫu để bạn làm quen giao diện.
 
 Điền luôn **Hồ sơ doanh nghiệp** (sản phẩm, khách hàng, giọng thương hiệu, chính sách). Mọi nhân viên đều đọc hồ sơ này. Hồ sơ càng chi tiết, kết quả càng sát thực tế.

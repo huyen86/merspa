@@ -142,7 +142,44 @@ function renderLog() {
 }
 
 // ================= LLM =================
-const isDemo = () => S.settings.provider === 'demo' || !S.settings.apiKey;
+const isDemo = () => S.settings.provider === 'demo' || (S.settings.provider !== 'manual' && !S.settings.apiKey);
+
+// ---------- Chế độ Thủ công: copy yêu cầu sang trang chat AI, dán kết quả về ----------
+const KIND_T = { plan: 'Lập chiến lược & chia việc', task: 'Thực hiện nhiệm vụ', review: 'Review kết quả', report: 'Báo cáo tổng kết', reply: 'Soạn trả lời khách', chat: 'Trả lời Owner' };
+const manualQueue = []; let manualCur = null;
+function manualPrompt(system, messages, agentId) {
+  let p = `# VAI TRÒ & BỐI CẢNH\n${system}`;
+  if (SEARCH_AGENTS.includes(agentId)) p += `\n\n(Nếu bạn có công cụ tìm kiếm web, hãy tìm dữ liệu thật và ghi nguồn; không bịa số liệu.)`;
+  const hist = messages.slice(0, -1);
+  if (hist.length) p += `\n\n# HỘI THOẠI TRƯỚC\n` + hist.map(m => `${m.role === 'user' ? 'Owner/Khách' : 'Bạn'}: ${typeof m.content === 'string' ? m.content : ''}`).join('\n\n');
+  p += `\n\n# YÊU CẦU\n${messages.at(-1)?.content || ''}`;
+  return p;
+}
+function manualLLM(kind, agentId, system, messages) {
+  return new Promise((resolve, reject) => {
+    manualQueue.push({ kind, agentId, prompt: manualPrompt(system, messages, agentId), resolve, reject });
+    if (!manualCur) manualNext();
+  });
+}
+function manualNext() {
+  manualCur = manualQueue.shift() || null;
+  const m = $('#manualModal');
+  if (!manualCur) { m.classList.add('hidden'); return; }
+  const a = agent(manualCur.agentId) || agent('ceo');
+  $('#mTitle').textContent = `📋 ${a.name} · ${KIND_T[manualCur.kind] || 'Yêu cầu'}`;
+  $('#mQueue').textContent = manualQueue.length ? `(còn ${manualQueue.length} yêu cầu chờ)` : '';
+  $('#mPrompt').value = manualCur.prompt; $('#mAnswer').value = '';
+  $('#mJson').classList.toggle('hidden', !['plan', 'review'].includes(manualCur.kind));
+  m.classList.remove('hidden');
+}
+function manualDone(ok) {
+  if (!manualCur) return;
+  const ans = $('#mAnswer').value.trim();
+  if (ok && !ans) { $('#mAnswer').focus(); return; }
+  const cur = manualCur;
+  if (ok) cur.resolve(ans); else cur.reject(new Error('Owner đã bỏ qua yêu cầu (chế độ thủ công)'));
+  manualNext();
+}
 function companyCtx() {
   const c = S.company;
   return `\n\n# Hồ sơ doanh nghiệp\n- Tên: ${c.name}\n- Sản phẩm/dịch vụ: ${c.product || '(chưa cung cấp)'}\n- Website: ${c.website || '(chưa cung cấp)'}\n- Khách hàng mục tiêu: ${c.audience || '(chưa cung cấp)'}\n- Giọng thương hiệu: ${c.voice || '-'}\n- Ghi chú: ${c.notes || '-'}\n- Thị trường mục tiêu: ${activeMarkets().map(k => MARKETS[k].name).join(', ') || '(chưa chọn)'}\nMặc định trả lời bằng tiếng Việt. Không bịa số liệu thật; khi ước tính phải ghi rõ là ước tính.`;
@@ -179,6 +216,7 @@ async function llm({ system, messages, kind = 'chat', agentId, ctx = {}, maxToke
   const st = S.settings;
   if (isDemo()) return mockLLM(kind, agentId, ctx, messages);
   messages = mergeMsgs(messages);
+  if (st.provider === 'manual') return manualLLM(kind, agentId, system, messages);
   if (st.provider === 'anthropic') {
     const tools = [];
     if (search) tools.push({ type: 'web_search_20250305', name: 'web_search', max_uses: 10 });
@@ -499,8 +537,8 @@ animate();
 // ================= Modals =================
 const openModal = id => { $('#' + id).classList.remove('hidden'); if (id === 'boardModal') renderBoardBody(); if (id === 'inboxModal') renderInbox(); if (id === 'settingsModal') fillSettings(); if (id === 'goalModal') renderGoalHistory(); if (id === 'marketModal') renderMarkets(); };
 const closeModal = id => $('#' + id).classList.add('hidden');
-document.querySelectorAll('.modal').forEach(m => m.addEventListener('mousedown', e => { if (e.target === m) m.classList.add('hidden'); }));
-addEventListener('keydown', e => { if (e.key === 'Escape') { const open = [...document.querySelectorAll('.modal:not(.hidden)')].pop(); if (open) open.classList.add('hidden'); } });
+document.querySelectorAll('.modal:not(#manualModal)').forEach(m => m.addEventListener('mousedown', e => { if (e.target === m) m.classList.add('hidden'); }));
+addEventListener('keydown', e => { if (e.key === 'Escape') { const open = [...document.querySelectorAll('.modal:not(.hidden):not(#manualModal)')].pop(); if (open) open.classList.add('hidden'); } });
 
 // ================= Side panel =================
 function openAgent(id) {
@@ -964,7 +1002,7 @@ $('#sSave').onclick = () => {
 };
 function applyBranding() {
   $('#companyName').textContent = S.company.name; document.title = S.company.name + ' · AI Office 3D';
-  const b = $('#modeBadge'); b.textContent = isDemo() ? 'DEMO' : 'LIVE · ' + (S.settings.model || S.settings.provider); b.classList.toggle('live', !isDemo());
+  const b = $('#modeBadge'); b.textContent = isDemo() ? 'DEMO' : S.settings.provider === 'manual' ? 'THỦ CÔNG' : 'LIVE · ' + (S.settings.model || S.settings.provider); b.classList.toggle('live', !isDemo());
 }
 
 // ================= Global click delegation =================
@@ -1059,6 +1097,10 @@ $('#importFile').onchange = async e => {
 };
 
 // ================= Boot =================
+$('#mCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#mPrompt').value); $('#mCopy').textContent = '✔ Đã copy'; setTimeout(() => $('#mCopy').textContent = '📋 Copy yêu cầu', 1500); } catch { $('#mPrompt').select(); } };
+$('#mOk').onclick = () => manualDone(true);
+$('#mSkip').onclick = () => manualDone(false);
+$('#mSkipAll').onclick = () => { while (manualQueue.length) manualQueue.shift().reject(new Error('Owner đã bỏ qua yêu cầu')); manualDone(false); };
 applyBranding(); updateMktZone(); renderLog(); updateInboxCount(); refresh(); pollRelay();
 if (!S.log.length) {
   log('ceo', 'Chào Owner! Cả team đã sẵn sàng. Bấm “🎯 Giao mục tiêu” hoặc bấm vào bàn Owner để bắt đầu.');

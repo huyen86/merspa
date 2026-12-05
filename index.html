@@ -89,6 +89,19 @@
   </div>
 </div></div>
 
+<!-- Manual mode modal -->
+<div class="modal hidden" id="manualModal" style="z-index:40"><div class="card mid panel">
+  <div class="card-h"><h2 id="mTitle">📋 Yêu cầu</h2><span id="mQueue" class="muted"></span></div>
+  <p class="muted">Chế độ Thủ công: <b>1.</b> Copy yêu cầu → <b>2.</b> dán vào <a href="https://claude.ai/new" target="_blank" rel="noopener" style="color:#7c9cff">claude.ai</a> hoặc <a href="https://gemini.google.com/app" target="_blank" rel="noopener" style="color:#7c9cff">Gemini</a> → <b>3.</b> copy toàn bộ câu trả lời và dán vào ô bên dưới.</p>
+  <label>1. Yêu cầu gửi cho AI</label>
+  <textarea id="mPrompt" rows="7" readonly></textarea>
+  <div class="actions" style="margin-top:8px"><button class="primary" id="mCopy">📋 Copy yêu cầu</button><a class="muted" href="https://claude.ai/new" target="_blank" rel="noopener" style="align-self:center;color:#7c9cff">Mở claude.ai ↗</a></div>
+  <label>2. Dán câu trả lời của AI vào đây</label>
+  <p class="muted hidden" id="mJson">⚠️ Yêu cầu này cần AI trả về JSON — hãy dán nguyên văn (kể cả dấu { }).</p>
+  <textarea id="mAnswer" rows="7" placeholder="Dán câu trả lời…"></textarea>
+  <div class="actions"><button class="primary" id="mOk">✅ Xong, gửi kết quả</button><button id="mSkip">Bỏ qua</button><button id="mSkipAll">Bỏ qua tất cả</button></div>
+</div></div>
+
 <!-- Settings modal -->
 <div class="modal hidden" id="settingsModal"><div class="card mid panel">
   <div class="card-h"><h2>⚙️ Cài đặt</h2><button class="x" data-close>✕</button></div>
@@ -113,6 +126,7 @@
     <div><label>Nhà cung cấp</label><select id="sProvider">
       <option value="demo">Demo (không cần key – câu trả lời mẫu)</option>
       <option value="anthropic">Anthropic Claude</option>
+      <option value="manual">Thủ công – copy sang Claude/Gemini chat (miễn phí API)</option>
       <option value="openai">OpenAI / tương thích OpenAI (OpenRouter, Gemini…)</option>
     </select></div>
     <div><label>Model</label><input id="sModel" placeholder="claude-sonnet-5-5"></div>
