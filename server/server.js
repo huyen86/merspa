@@ -17,6 +17,31 @@ const FB_PAGE_TOKEN = env.FB_PAGE_TOKEN || '';      // Page access token (Messen
 const ALLOW_ORIGIN = env.ALLOW_ORIGIN || '*';       // vd: https://tencuaban.github.io
 const KAKAO_ACK = env.KAKAO_ACK || 'Cảm ơn bạn đã nhắn tin! Tư vấn viên sẽ phản hồi ngay. / 문의 감사합니다! 곧 답변드리겠습니다.';
 const GRAPH = 'https://graph.facebook.com/v21.0';
+// Naver Search API: NAVER_API=hub (NAVER API HUB trên Naver Cloud Platform, mặc định) hoặc openapi (Naver Developers cũ)
+const NAVER_ID = env.NAVER_CLIENT_ID || '';
+const NAVER_SECRET = env.NAVER_CLIENT_SECRET || '';
+const NAVER_API = (env.NAVER_API || 'hub').toLowerCase();
+const NAVER_TYPES = ['blog', 'cafearticle', 'news', 'kin', 'webkr'];
+const naverCache = new Map();
+const stripTags = s => String(s || '').replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;/g, "'");
+async function naver(type, query, { display = 10, start = 1, sort = 'sim' } = {}) {
+  if (!NAVER_ID || !NAVER_SECRET) throw new Error('Relay chưa cấu hình NAVER_CLIENT_ID / NAVER_CLIENT_SECRET');
+  if (!NAVER_TYPES.includes(type)) throw new Error('Loại tìm kiếm không hỗ trợ: ' + type);
+  if (!query) throw new Error('Thiếu từ khoá');
+  const qs = new URLSearchParams({ query, display: String(Math.min(100, Math.max(1, +display || 10))), start: String(Math.min(1000, Math.max(1, +start || 1))) });
+  if (type !== 'webkr') qs.set('sort', sort === 'date' ? 'date' : 'sim');
+  const key = NAVER_API + type + qs; const hit = naverCache.get(key);
+  if (hit && Date.now() - hit.t < 10 * 60_000) return hit.v;
+  let url, headers;
+  if (NAVER_API === 'openapi') { url = `https://openapi.naver.com/v1/search/${type}.json?${qs}`; headers = { 'X-Naver-Client-Id': NAVER_ID, 'X-Naver-Client-Secret': NAVER_SECRET }; }
+  else { qs.set('format', 'json'); url = `https://naverapihub.apigw.ntruss.com/search/v1/${type}?${qs}`; headers = { 'X-NCP-APIGW-API-KEY-ID': NAVER_ID, 'X-NCP-APIGW-API-KEY': NAVER_SECRET }; }
+  const r = await fetch(url, { headers });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(`Naver ${r.status}: ${j.errorMessage || j.error?.message || j.message || 'lỗi không rõ'}`);
+  const v = { type, query, total: j.total ?? 0, items: (j.items || []).map(i => ({ title: stripTags(i.title), link: i.link, description: stripTags(i.description).slice(0, 220), date: i.postdate || i.pubDate || '', source: i.bloggername || i.cafename || '' })) };
+  naverCache.set(key, { t: Date.now(), v });
+  return v;
+}
 
 const DATA = path.resolve(env.DATA_FILE || 'data/messages.json');
 fs.mkdirSync(path.dirname(DATA), { recursive: true });
@@ -122,6 +147,18 @@ const server = http.createServer(async (req, res) => {
         const after = Number(url.searchParams.get('after') || 0);
         return json(res, 200, { messages: messages.filter(m => m.seq > after).slice(0, 500).map(({ callbackUrl, ...m }) => m) });
       }
+      if (req.method === 'GET' && url.pathname === '/api/naver') {
+        const p = url.searchParams;
+        try { return json(res, 200, { ok: true, ...(await naver(p.get('type') || 'blog', p.get('q') || '', { display: p.get('display'), start: p.get('start'), sort: p.get('sort') })) }); }
+        catch (e) { return json(res, 502, { ok: false, error: e.message }); }
+      }
+      if (req.method === 'GET' && url.pathname === '/api/naver/stats') {
+        const q = url.searchParams.get('q') || '';
+        try {
+          const [blog, cafe, news, kin, latest] = await Promise.all([naver('blog', q, { display: 1 }), naver('cafearticle', q, { display: 1 }), naver('news', q, { display: 1 }), naver('kin', q, { display: 1 }), naver('blog', q, { display: 3, sort: 'date' })]);
+          return json(res, 200, { ok: true, query: q, blog: blog.total, cafearticle: cafe.total, news: news.total, kin: kin.total, latestBlog: latest.items });
+        } catch (e) { return json(res, 502, { ok: false, error: e.message }); }
+      }
       if (req.method === 'POST' && url.pathname === '/api/send') {
         const b = JSON.parse((await readBody(req)).toString() || '{}');
         if (!b.channel || !b.to || !b.text) return json(res, 400, { ok: false, error: 'Thiếu channel/to/text' });
@@ -130,7 +167,7 @@ const server = http.createServer(async (req, res) => {
         return json(res, 200, { ok: true });
       }
     }
-    if (url.pathname === '/' || url.pathname === '/health') { res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' }); return res.end(`AI Office relay OK · ${messages.length} tin nhắn`); }
+    if (url.pathname === '/' || url.pathname === '/health') { res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' }); return res.end(`AI Office relay OK · ${messages.length} tin nhắn · Naver: ${NAVER_ID ? 'đã cấu hình (' + NAVER_API + ')' : 'chưa cấu hình'}`); }
     res.writeHead(404); res.end('not found');
   } catch (e) { console.error(e); json(res, 500, { ok: false, error: e.message }); }
 });

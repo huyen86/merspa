@@ -125,6 +125,18 @@ GitHub Pages chỉ chạy giao diện. Để nhận tin nhắn thật cần mộ
 3. Xin bật **Callback (AI chatbot callback)** cho bot. Khi đó khách nhận ngay tin "đã nhận", và câu trả lời của tư vấn viên được gửi tiếp qua callback.
 - Giới hạn của Kakao: mỗi callback chỉ dùng được **1 lần trong ~1 phút**. Hãy dùng "✨ AI soạn trả lời" rồi gửi nhanh. Nếu cần chat thời gian dài với khách Hàn, nên đăng ký thêm Kakao 상담톡 qua đối tác chính thức.
 
+
+### 5.5 Naver Search API (cho R&D đo độ phủ trên Naver)
+Linh (R&D), Quân (Ads), Nam (Content), An (CEO) và Mai (CSKH) gọi được Naver Search API chính thức qua relay server. Mỗi truy vấn trả về **tổng số kết quả** trên Naver Blog, Naver Cafe, Tin tức, KnowledgeiN, kèm các bài mẫu mới nhất.
+
+1. Lấy khoá Naver. Cách mới (mặc định): đăng ký **Naver Cloud Platform → NAVER API HUB**, đăng ký ứng dụng có API **Search** (검색), rồi lấy **Client ID** và **Client Secret**. Nếu đã có ứng dụng cũ trên **Naver Developers** (developers.naver.com) với API "검색" thì vẫn dùng được: đặt `NAVER_API=openapi`.
+2. Trên Render (relay server), thêm biến môi trường: `NAVER_API=hub` (hoặc `openapi`), `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET`.
+3. Mở URL relay: dòng chữ hiện "Naver: đã cấu hình" là xong.
+4. Trong AI Office: ⚙️ Cài đặt → nhập Relay URL + token → tick "Cho phép tra Naver Search API".
+5. Dùng: bấm **Linh – R&D → 🧰 Công cụ → 📊 Đo độ phủ trên Naver**. Mỗi dòng nhập một tên đối thủ, nên nhập cả tên tiếng Hàn, ví dụ `"라이온 스파" 푸꾸옥`. Bấm **Đo số liệu**, rồi **Gửi Linh phân tích**. Hoặc chat thẳng với Linh: Linh tự gọi Naver khi cần.
+
+Lưu ý: `total` là số kết quả Naver trả về cho truy vấn, có thể lẫn bài không liên quan (trùng tên). Nên dùng dấu ngoặc kép và kèm địa danh (푸꾸옥 / Phu Quoc), rồi xem bài mẫu để kiểm tra. Relay lưu kết quả 10 phút để tiết kiệm lượt gọi.
+
 ---
 
 ## 6. Gợi ý vận hành hằng ngày

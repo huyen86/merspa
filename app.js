@@ -160,26 +160,61 @@ function mergeMsgs(msgs) {
 const SEARCH_AGENTS = ['research', 'ads', 'content', 'ceo', 'care'];
 const canSearch = id => S.settings.provider === 'anthropic' && S.settings.webSearch !== false && SEARCH_AGENTS.includes(id);
 const SEARCH_RULE = `\n\nBạn có công cụ tìm kiếm web (web_search). Với câu hỏi cần dữ liệu thật (đối thủ, giá, review, số bài viết, xu hướng, quảng cáo đang chạy…), hãy chủ động tìm nhiều lượt với từ khoá bằng ngôn ngữ của thị trường (vd tiếng Hàn cho Naver, tiếng Trung cho Xiaohongshu/Dianping). Phân biệt rõ: số liệu đọc được từ nguồn (ghi nguồn), số ước tính (ghi "ước tính"), và điều chưa xác minh được (nói thẳng là chưa tìm thấy, gợi ý cách kiểm tra thủ công). Không bịa số liệu.`;
-async function llm({ system, messages, kind = 'chat', agentId, ctx = {}, maxTokens = 4096, search = false }) {
+const NAVER_TOOL = {
+  name: 'naver_search',
+  description: 'Tìm trên Naver (Hàn Quốc) qua Naver Search API chính thức. Trả về "total" = tổng số kết quả Naver đếm được cho truy vấn, và danh sách bài mẫu (tiêu đề, link, ngày đăng, tên blog/cafe). Dùng để đo độ phủ của thương hiệu/đối thủ trên Naver Blog (blog), Naver Cafe (cafearticle), tin tức (news), KnowledgeiN (kin), web (webkr). Mẹo: thử cả tên tiếng Hàn và tiếng Anh; đặt tên trong dấu ngoặc kép để tìm cụm chính xác; dùng sort=date để xem bài mới nhất; xem vài bài mẫu để kiểm tra kết quả có đúng đối tượng không.',
+  input_schema: { type: 'object', properties: { query: { type: 'string', description: 'Từ khoá, ưu tiên tiếng Hàn' }, type: { type: 'string', enum: ['blog', 'cafearticle', 'news', 'kin', 'webkr'] }, sort: { type: 'string', enum: ['sim', 'date'] }, display: { type: 'integer', minimum: 1, maximum: 30 }, start: { type: 'integer', minimum: 1, maximum: 1000 } }, required: ['query', 'type'] },
+};
+const NAVER_RULE = `\n\nBạn có công cụ naver_search (Naver Search API chính thức). Khi cần đo sự hiện diện trên Naver (số bài blog, bài cafe, tin tức, hỏi đáp), hãy gọi công cụ này thay vì đoán, với nhiều biến thể tên (tiếng Hàn, tiếng Anh, có/không kèm 푸꾸옥/Phu Quoc). Trình bày bảng: đối thủ × kênh × total × bài mới nhất, ghi rõ "total là số kết quả Naver trả về cho truy vấn, có thể lẫn bài không liên quan", và dẫn link vài bài tiêu biểu.`;
+const canNaver = id => S.settings.provider === 'anthropic' && !!S.settings.relayUrl && S.settings.naver !== false && SEARCH_AGENTS.includes(id);
+async function relayGet(path) {
+  const s = S.settings; if (!s.relayUrl) throw new Error('Chưa cấu hình Relay server URL trong ⚙️ Cài đặt');
+  const r = await fetch(s.relayUrl.replace(/\/$/, '') + path, { headers: s.relayToken ? { Authorization: 'Bearer ' + s.relayToken } : {} });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.ok === false) throw new Error(j.error || 'HTTP ' + r.status);
+  return j;
+}
+const runNaverTool = inp => relayGet('/api/naver?' + new URLSearchParams({ type: inp.type || 'blog', q: inp.query || '', display: String(Math.min(30, inp.display || 10)), start: String(inp.start || 1), sort: inp.sort || 'sim' }));
+async function llm({ system, messages, kind = 'chat', agentId, ctx = {}, maxTokens = 4096, search = false, naver = false }) {
   const st = S.settings;
   if (isDemo()) return mockLLM(kind, agentId, ctx, messages);
   messages = mergeMsgs(messages);
   if (st.provider === 'anthropic') {
-    const body = { model: st.model || 'claude-sonnet-5-5', max_tokens: search ? Math.max(maxTokens, 8000) : maxTokens, system: search ? system + SEARCH_RULE : system };
-    if (search) body.tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: 10 }];
-    const blocks = []; let searches = 0;
-    for (let round = 0; round < 5; round++) {
-      const msgs = blocks.length ? [...messages, { role: 'assistant', content: blocks }] : messages;
+    const tools = [];
+    if (search) tools.push({ type: 'web_search_20250305', name: 'web_search', max_uses: 10 });
+    if (naver) tools.push(NAVER_TOOL);
+    const body = { model: st.model || 'claude-sonnet-5-5', max_tokens: tools.length ? Math.max(maxTokens, 8000) : maxTokens, system: system + (search ? SEARCH_RULE : '') + (naver ? NAVER_RULE : '') };
+    if (tools.length) body.tools = tools;
+    const conv = [...messages]; const blocks = []; let searches = 0, naverCalls = 0;
+    for (let round = 0; round < 16; round++) {
       const r = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-api-key': st.apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-        body: JSON.stringify({ ...body, messages: msgs }),
+        body: JSON.stringify({ ...body, messages: conv }),
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error?.message || `HTTP ${r.status}`);
-      blocks.push(...(j.content || []));
+      const content = j.content || [];
+      blocks.push(...content);
+      const last = conv.at(-1);
+      if (last.role === 'assistant') last.content.push(...content); else conv.push({ role: 'assistant', content: [...content] });
       searches += j.usage?.server_tool_use?.web_search_requests || 0;
-      if (j.stop_reason !== 'pause_turn') break;
+      if (j.stop_reason === 'pause_turn') continue;
+      if (j.stop_reason === 'tool_use') {
+        const uses = content.filter(b => b.type === 'tool_use'); if (!uses.length) break;
+        const results = [];
+        for (const u of uses) {
+          try {
+            if (u.name !== 'naver_search') throw new Error('Công cụ không tồn tại');
+            if (agentId) setStatus(agentId, 'working', `Tra Naver: ${u.input?.query || ''}`);
+            const out = await runNaverTool(u.input || {}); naverCalls++;
+            results.push({ type: 'tool_result', tool_use_id: u.id, content: JSON.stringify(out).slice(0, 12000) });
+          } catch (e) { results.push({ type: 'tool_result', tool_use_id: u.id, content: 'Lỗi: ' + e.message, is_error: true }); }
+        }
+        conv.push({ role: 'user', content: results });
+        continue;
+      }
+      break;
     }
     let text = ''; let prevText = true;
     for (const b of blocks) { if (b.type === 'text') { text += (!prevText && text ? '\n\n' : '') + b.text; prevText = true; } else prevText = false; }
@@ -188,6 +223,7 @@ async function llm({ system, messages, kind = 'chat', agentId, ctx = {}, maxToke
     for (const b of blocks) for (const c of b.citations || []) if (c.url && !src.has(c.url)) src.set(c.url, c.title || c.url);
     if (src.size) text += `\n\n---\n**Nguồn tham khảo (${searches} lượt tìm kiếm):**\n` + [...src].map(([u, t]) => `- [${t.replace(/[\[\]]/g, '')}](${u})`).join('\n');
     if (searches && agentId) log(agentId, `Đã tra cứu web ${searches} lượt`);
+    if (naverCalls && agentId) log(agentId, `Đã tra Naver Search API ${naverCalls} lượt`);
     return text;
   }
   const r = await fetch((st.baseUrl || 'https://api.openai.com/v1').replace(/\/$/, '') + '/chat/completions', {
@@ -514,6 +550,13 @@ function renderTools() {
       <p class="muted">${S.settings.relayUrl ? (relayOk ? '✅ Đã kết nối relay server – tin nhắn thật sẽ về Hộp thư.' : '⚠️ Chưa kết nối được relay server – kiểm tra URL/token.') : 'Chưa cấu hình relay server: Hộp thư đang ở chế độ thử nghiệm. Xem README để nối WhatsApp/Kakao/Messenger thật.'}</p>
       <button class="sm primary" data-open="inboxModal">Mở Hộp thư (${unread} chưa đọc)</button></div>`;
   }
+  if (id === 'research') {
+    html += `<div class="tool"><h4>📊 Đo độ phủ trên Naver (Hàn Quốc)</h4>
+      <p class="muted">${S.settings.relayUrl ? 'Mỗi dòng một từ khoá (nên nhập cả tên tiếng Hàn, vd <code>"라이온 스파" 푸꾸옥</code>). Hệ thống lấy số liệu thật từ Naver Search API.' : '⚠️ Cần relay server đã cấu hình khoá Naver (xem README mục Naver).'}</p>
+      <textarea id="nvKeys" rows="5" placeholder="Lion Spa Phu Quoc&#10;라이온 스파 푸꾸옥&#10;Mer Spa Phu Quoc">${esc(naverKeys)}</textarea>
+      <div class="actions"><button class="sm primary" data-act="nvRun">📊 Đo số liệu</button>${naverStats.length ? '<button class="sm" data-act="nvSend">🧠 Gửi Linh phân tích</button>' : ''}</div>
+      ${naverStats.length ? `<div class="md" style="margin-top:8px">${md(naverTable())}</div>` : ''}</div>`;
+  }
   if (id === 'dev') {
     const s = S.settings;
     html += `<div class="tool"><h4>🔧 GitHub website</h4><div class="muted">${s.ghRepo ? `Repo <b>${esc(s.ghRepo)}</b> · nhánh <b>${esc(s.ghBranch || 'main')}</b>${s.ghToken ? '' : ' · ⚠️ thiếu token'}` : 'Chưa cấu hình – vào ⚙️ Cài đặt → GitHub'}</div>
@@ -539,7 +582,7 @@ async function sendChat(id, text) {
     if (g) sys += `\n\n# Mục tiêu công ty hiện tại\n${g.goal}\n${(g.strategy || '').slice(0, 1500)}`;
     if (id === 'ceo' && g) sys += `\n\n# Tiến độ\n${g.tasks.map(t => `- [${t.key}] ${t.title} (${agent(t.assignee).name}): ${STATUS_T[t.status]}`).join('\n')}`;
     if (id === 'dev') sys += devCtx();
-    const out = await llm({ system: sys, messages: msgs, kind: 'chat', agentId: id, ctx: { text }, search: canSearch(id) });
+    const out = await llm({ system: sys, messages: msgs, kind: 'chat', agentId: id, ctx: { text }, search: canSearch(id), naver: canNaver(id) });
     h.push({ role: 'assistant', content: out, ts: Date.now() });
     log(id, 'Đã trả lời Owner');
   } catch (e) { ok = false; h.push({ role: 'note', content: '⚠️ ' + e.message }); log(id, 'Lỗi: ' + e.message, 'err'); }
@@ -623,7 +666,7 @@ async function runTask(g, t, feedback) {
   user += `\nHãy hoàn thành nhiệm vụ và trình bày kết quả HOÀN CHỈNH bằng markdown, cụ thể, sẵn sàng sử dụng ngay (không chỉ là dàn ý).`;
   let ok = true;
   try {
-    t.output = await llm({ system: sysFor(a.id, t.market), messages: [{ role: 'user', content: user }], kind: 'task', agentId: a.id, ctx: { g, t, feedback }, maxTokens: 6000, search: canSearch(a.id) });
+    t.output = await llm({ system: sysFor(a.id, t.market), messages: [{ role: 'user', content: user }], kind: 'task', agentId: a.id, ctx: { g, t, feedback }, maxTokens: 6000, search: canSearch(a.id), naver: canNaver(a.id) });
     t.status = 'review'; t.doneAt = Date.now();
     log(a.id, 'Nộp kết quả: ' + t.title);
   } catch (e) { ok = false; t.status = 'error'; t.error = e.message; log(a.id, `Lỗi ở "${t.title}": ${e.message}`, 'err'); }
@@ -721,6 +764,8 @@ function renderBoardBody() {
 }
 
 let taskOpen = null, boardMarket = 'all';
+let naverKeys = '', naverStats = [];
+const naverTable = () => '| Từ khoá | Naver Blog | Naver Cafe | Tin tức | KnowledgeiN | Blog mới nhất |\n|---|---:|---:|---:|---:|---|\n' + naverStats.map(r => r.error ? `| ${r.query} | lỗi: ${r.error} | | | | |` : `| ${r.query} | ${r.blog.toLocaleString()} | ${r.cafearticle.toLocaleString()} | ${r.news.toLocaleString()} | ${r.kin.toLocaleString()} | ${(r.latestBlog || [])[0] ? `[${(r.latestBlog[0].title || '').replace(/[|\[\]]/g, ' ').slice(0, 40)}](${r.latestBlog[0].link}) (${r.latestBlog[0].date})` : '—'} |`).join('\n');
 function renderMarkets() {
   const ks = activeMarkets(); const all = S.goals.flatMap(g => g.tasks);
   $('#marketBody').innerHTML = `<div class="card-h"><h2>🌏 Thị trường mục tiêu · Bộ phận Marketing phụ trách</h2><button class="x" data-close>✕</button></div>
@@ -907,14 +952,14 @@ function fillSettings() {
   const s = S.settings, c = S.company;
   $('#cName').value = c.name; $('#cWeb').value = c.website; $('#cProduct').value = c.product; $('#cAudience').value = c.audience; $('#cVoice').value = c.voice; $('#cNotes').value = c.notes; $('#cMarketsExtra').value = c.marketsExtra || '';
   $('#cMarkets').innerHTML = Object.entries(MARKETS).map(([k, m]) => `<label class="check" style="margin:4px 0"><input type="checkbox" value="${k}" ${(c.markets || []).includes(k) ? 'checked' : ''}> ${esc(m.name)}</label>`).join('');
-  $('#sProvider').value = s.provider; $('#sModel').value = s.model; $('#sKey').value = s.apiKey; $('#sBase').value = s.baseUrl; $('#sSearch').checked = s.webSearch !== false;
+  $('#sProvider').value = s.provider; $('#sModel').value = s.model; $('#sKey').value = s.apiKey; $('#sBase').value = s.baseUrl; $('#sSearch').checked = s.webSearch !== false; $('#sNaver').checked = s.naver !== false;
   $('#sRepo').value = s.ghRepo; $('#sBranch').value = s.ghBranch; $('#sGh').value = s.ghToken; $('#sRelay').value = s.relayUrl; $('#sRelayTok').value = s.relayToken;
 }
 $('#sProvider').onchange = () => { const p = $('#sProvider').value; if (p === 'anthropic' && !/claude/.test($('#sModel').value)) $('#sModel').value = 'claude-sonnet-5-5'; if (p === 'openai' && /claude/.test($('#sModel').value)) $('#sModel').value = 'gpt-4o-mini'; };
 $('#sSave').onclick = () => {
   Object.assign(S.company, { name: $('#cName').value.trim() || 'Công ty của tôi', website: $('#cWeb').value.trim(), product: $('#cProduct').value.trim(), audience: $('#cAudience').value.trim(), voice: $('#cVoice').value.trim(), notes: $('#cNotes').value.trim(), markets: [...document.querySelectorAll('#cMarkets input:checked')].map(i => i.value), marketsExtra: $('#cMarketsExtra').value.trim() });
   updateMktZone();
-  Object.assign(S.settings, { provider: $('#sProvider').value, model: $('#sModel').value.trim(), apiKey: $('#sKey').value.trim(), baseUrl: $('#sBase').value.trim(), webSearch: $('#sSearch').checked, ghRepo: $('#sRepo').value.trim().replace(/^https:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/$/, ''), ghBranch: $('#sBranch').value.trim() || 'main', ghToken: $('#sGh').value.trim(), relayUrl: $('#sRelay').value.trim(), relayToken: $('#sRelayTok').value.trim() });
+  Object.assign(S.settings, { provider: $('#sProvider').value, model: $('#sModel').value.trim(), apiKey: $('#sKey').value.trim(), baseUrl: $('#sBase').value.trim(), webSearch: $('#sSearch').checked, naver: $('#sNaver').checked, ghRepo: $('#sRepo').value.trim().replace(/^https:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/$/, ''), ghBranch: $('#sBranch').value.trim() || 'main', ghToken: $('#sGh').value.trim(), relayUrl: $('#sRelay').value.trim(), relayToken: $('#sRelayTok').value.trim() });
   save(); applyBranding(); closeModal('settingsModal'); log('owner', 'Cập nhật cài đặt'); pollRelay(); if (openId) renderTools();
 };
 function applyBranding() {
@@ -991,6 +1036,13 @@ async function act(name, el) {
       catch (e2) { end('dev', false); alert(e2.message); el.disabled = false; }
       break;
     }
+    case 'nvRun': {
+      naverKeys = $('#nvKeys').value; const keys = naverKeys.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 30); if (!keys.length) return;
+      el.disabled = true; begin('research', 'Đo độ phủ Naver'); naverStats = [];
+      for (const k of keys) { try { naverStats.push(await relayGet('/api/naver/stats?q=' + encodeURIComponent(k))); } catch (e2) { naverStats.push({ query: k, error: e2.message }); } }
+      const ok = naverStats.some(r => !r.error); end('research', ok); log('research', `Đo độ phủ Naver cho ${keys.length} từ khoá`, ok ? '' : 'err'); renderTools(); break;
+    }
+    case 'nvSend': showTab('chat'); sendChat('research', `Đây là số liệu đo được từ Naver Search API (total = số kết quả Naver trả về cho từng truy vấn):\n\n${naverTable()}\n\nHãy phân tích: mức độ hiện diện của từng đối thủ so với Mer Spa trên Naver, đối thủ nào đang đầu tư marketing Hàn Quốc mạnh nhất, nội dung/kênh họ dùng (xem thêm bằng công cụ nếu cần), và đề xuất chiến lược cụ thể cho Mer Spa.`); break;
     case 'ghRm': S.devFiles.splice(+el.dataset.i, 1); save(); renderTools(); break;
     case 'sampleMsg': addSample(); break;
     case 'draft': await draftReply(el); break;
