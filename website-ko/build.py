@@ -228,7 +228,7 @@ footer{{background:var(--navy);color:#c9cfdb;padding:48px 0;font-size:14px}}foot
       <li><b>가족룸 · 커플룸</b>부모님과 아이가 같은 방에서 받을 수 있는 프라이빗 룸.</li>
     </ul>
   </div>
-  <img src="{IMG}room-curtains.webp" alt="커튼으로 나뉜 프라이빗 가족 마사지 룸" loading="lazy">
+  <img src="{IMG}room-curtains.webp" alt="커튼으로 나뉜 프라이빗 가족 마사지 룸" loading="lazy" onerror="this.onerror=null;this.src='{IMG}hero-lounge.webp'">
 </div></section>
 
 <section><div class="wrap">
@@ -247,7 +247,7 @@ footer{{background:var(--navy);color:#c9cfdb;padding:48px 0;font-size:14px}}foot
 <section style="padding-top:0"><div class="wrap">
   <div class="gallery">
     <figure><img src="{IMG}storefront.webp" alt="그랜드월드 TH2-09 메르 스파 입구" loading="lazy"><figcaption>그랜드월드 TH2-09 입구</figcaption></figure>
-    <figure><img src="{IMG}room-bright.webp" alt="밝고 깨끗한 마사지 룸" loading="lazy"><figcaption>마사지 룸</figcaption></figure>
+    <figure><img src="{IMG}room-bright.webp" alt="밝고 깨끗한 마사지 룸" loading="lazy" onerror="this.onerror=null;this.src='{IMG}hero-lounge.webp'"><figcaption>마사지 룸</figcaption></figure>
     <figure><img src="{IMG}hairwash-lounge.webp" alt="베트남식 헤드스파 샴푸 베드" loading="lazy"><figcaption>헤드스파</figcaption></figure>
     <figure><img src="{IMG}foot-soak.webp" alt="허브 족욕 준비" loading="lazy"><figcaption>허브 족욕</figcaption></figure>
   </div>
