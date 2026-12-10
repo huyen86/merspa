@@ -1096,12 +1096,35 @@ $('#importFile').onchange = async e => {
   catch (err) { alert('File không hợp lệ: ' + err.message); }
 };
 
+// Load a prepared plan: ?plan=<name> reads plans/<name>.json and adds it as a goal (once), keeping all existing data.
+async function loadPlanFromUrl() {
+  const name = new URLSearchParams(location.search).get('plan');
+  if (!name || !/^[\w-]+$/.test(name)) return;
+  history.replaceState(null, '', location.pathname);
+  try {
+    const r = await fetch('plans/' + name + '.json', { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const p = await r.json();
+    if (p.company && (!S.company.name || S.company.name === 'Công ty của tôi')) Object.assign(S.company, p.company);
+    let g = S.goals.find(x => x.id === p.id);
+    if (!g) {
+      const keys = new Set((p.tasks || []).map(t => String(t.key)));
+      g = { id: p.id, goal: p.goal, direction: p.direction || '', deadline: p.deadline || '', budget: p.budget || '', kpi: p.kpi || '', createdAt: Date.now(), status: 'planned', analysis: p.analysis || '', strategy: p.strategy || '', kpis: p.kpis || [],
+        tasks: (p.tasks || []).map(t => ({ id: uid(), key: String(t.key), title: t.title, assignee: WORKERS.includes(t.assignee) ? t.assignee : 'research', description: t.description || '', deliverable: t.deliverable || '', priority: t.priority || 'trung bình', market: MARKETS[t.market] ? t.market : 'all', dependsOn: (t.dependsOn || []).map(String).filter(k => keys.has(k)), status: 'todo', output: '', review: '', revisions: 0 })) };
+      S.goals.unshift(g);
+      log('owner', 'Giao mục tiêu: ' + g.goal);
+      log('ceo', `Đã nhận kế hoạch & chia ${g.tasks.length} đầu việc cho các phòng ban — Owner bấm ▶ để bắt đầu`);
+    }
+    S.activeGoal = g.id; save(); applyBranding(); refresh(); openModal('boardModal');
+  } catch (e) { log('ceo', 'Không tải được kế hoạch "' + name + '": ' + e.message, 'err'); }
+}
+
 // ================= Boot =================
 $('#mCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#mPrompt').value); $('#mCopy').textContent = '✔ Đã copy'; setTimeout(() => $('#mCopy').textContent = '📋 Copy yêu cầu', 1500); } catch { $('#mPrompt').select(); } };
 $('#mOk').onclick = () => manualDone(true);
 $('#mSkip').onclick = () => manualDone(false);
 $('#mSkipAll').onclick = () => { while (manualQueue.length) manualQueue.shift().reject(new Error('Owner đã bỏ qua yêu cầu')); manualDone(false); };
-applyBranding(); updateMktZone(); renderLog(); updateInboxCount(); refresh(); pollRelay();
+applyBranding(); updateMktZone(); renderLog(); updateInboxCount(); refresh(); pollRelay(); loadPlanFromUrl();
 if (!S.log.length) {
   log('ceo', 'Chào Owner! Cả team đã sẵn sàng. Bấm “🎯 Giao mục tiêu” hoặc bấm vào bàn Owner để bắt đầu.');
   if (isDemo()) log('owner', 'Đang ở chế độ DEMO — vào ⚙️ Cài đặt để nhập API key và hồ sơ doanh nghiệp.');

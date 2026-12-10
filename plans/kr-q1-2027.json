@@ -1,0 +1,157 @@
+{
+ "id": "plan-kr-q1-2027",
+ "goal": "Tăng khách Hàn Quốc cho Mer Spa trong quý 1/2027",
+ "direction": "Định vị: spa gia đình tại Grand World — đi cùng trẻ nhỏ, bà bầu, đón/trả miễn phí. Kênh chính: Naver (blog, review), KakaoTalk Channel, trang https://merspaphuquoc.com/ko/. Đối thủ dẫn đầu Naver: Whale Spa & Nail (799 review).",
+ "deadline": "31/03/2027",
+ "budget": "Owner duyệt ngân sách quảng cáo sau khi Ads đề xuất (T10)",
+ "kpi": "Naver blog 59 → 120 bài; review Naver 91 → 200; lượt nhắn KakaoTalk từ trang /ko/ đo được trên GA4 mỗi tuần",
+ "status": "planned",
+ "analysis": "Trang tiếng Hàn mới đã vượt Win Spa về nội dung (bảng giá ₩, FAQ, review thật, ưu đãi lần đầu −20% / quay lại −30%). Khoảng cách lớn nhất còn lại là độ phủ trên Naver: Whale Spa & Nail có 799 review, Mer 91. Vì vậy quý 1 tập trung vào review, blog và KakaoTalk.",
+ "strategy": "### Mục tiêu con\n1. **Phủ Naver:** blog 59 → 120 bài, review 91 → 200.\n2. **Chuyển đổi:** mọi kênh dẫn về KakaoTalk Channel, lễ tân trả lời theo kịch bản chuẩn.\n3. **Đo lường:** theo dõi lượt bấm KakaoTalk trên trang /ko/ mỗi tuần.\n\n### Khách hàng\nGia đình Hàn có con 3–8 tuổi, phụ nữ mang thai, nhóm bạn đi Grand World/Vinpearl Safari.\n\n### Thông điệp\n아이와 함께, 임산부도 편안하게 — 첫 방문 20%, 1주일 안 재방문 30% (할인 중복 불가).\n\n### Lộ trình\n- **Tháng 1:** nghiên cứu (T1, T2), kịch bản Kakao (T3), quy trình review (T4), hình ưu đãi (T8), kịch bản video (T9).\n- **Tháng 2:** blog hằng tuần (T6), mời blogger (T7), chạy thử quảng cáo (T10), trả lời review (T5).\n- **Tháng 3:** video thật trên web (T11), tối ưu theo số liệu tuần, báo cáo quý.",
+ "kpis": [
+  "Naver blog: 120 bài",
+  "Review Naver: 200",
+  "Review Google tiếng Hàn mới: +100",
+  "Lượt nhắn KakaoTalk từ /ko/ mỗi tuần (GA4)",
+  "Tỉ lệ khách Hàn quay lại trong 7 ngày"
+ ],
+ "tasks": [
+  {
+   "key": "T1",
+   "assignee": "research",
+   "title": "Theo dõi đối thủ trên Naver hằng tuần",
+   "description": "Mỗi thứ Hai cập nhật số review Naver, số bài Naver blog và ưu đãi mới của Whale Spa & Nail, Lion Spa, Win Spa, Senses, Luxe, Lá Spa 3, Lasenta so với Mer Spa (91 review, 59 bài blog tại 12/2026). Ghi lại đối thủ nào vừa tung ưu đãi, KOL hay bài quảng cáo mới. Dùng công cụ Naver nếu đã nối relay; nếu chưa, Owner dán số liệu từ Naver Travel.",
+   "deliverable": "Bảng so sánh hằng tuần + 3 điểm cần phản ứng",
+   "priority": "cao",
+   "market": "kr",
+   "dependsOn": []
+  },
+  {
+   "key": "T2",
+   "assignee": "research",
+   "title": "Lập danh sách 30 blogger/Naver Cafe du lịch Phú Quốc",
+   "description": "Tìm blogger Naver và Naver Cafe hay viết về du lịch Phú Quốc, du lịch gia đình có con nhỏ, Grand World, Vinpearl Safari. Ưu tiên người đã viết về spa ở Phú Quốc trong 6 tháng gần đây. Tìm Cafe bằng tên tiếng Anh (vd. \"mer spa phu quoc\").",
+   "deliverable": "Danh sách 30 tên: link, chủ đề, lượt xem ước tính, cách liên hệ",
+   "priority": "cao",
+   "market": "kr",
+   "dependsOn": []
+  },
+  {
+   "key": "T3",
+   "assignee": "sales",
+   "title": "Kịch bản KakaoTalk tiếng Hàn cho đặt lịch",
+   "description": "Soạn mẫu trả lời KakaoTalk Channel bằng tiếng Hàn: chào khách, hỏi số người/giờ/khách sạn, báo giá theo bảng giá trên merspaphuquoc.com/ko/, ưu đãi khách lần đầu −20% và quay lại trong 7 ngày −30%, happy hour 10:00–14:00 −20%. Nói rõ: chỉ chọn 1 ưu đãi, không cộng dồn. Đón/trả miễn phí khách sạn trong 8 km ở phía Bắc. Có mẫu xác nhận lịch và nhắc lịch trước 2 giờ.",
+   "deliverable": "Bộ 12 mẫu tin nhắn tiếng Hàn + bản dịch tiếng Việt cho lễ tân",
+   "priority": "cao",
+   "market": "kr",
+   "dependsOn": []
+  },
+  {
+   "key": "T4",
+   "assignee": "care",
+   "title": "Quy trình xin review Naver & Google sau mỗi lượt khách Hàn",
+   "description": "Thiết kế quy trình: thời điểm xin review (lúc mời xoài/trà), câu mời bằng tiếng Hàn, QR dẫn tới Naver và Google review, cách áp dụng ưu đãi viết review −10% cho lần sau. Mục tiêu tăng review Naver từ 91 lên 200.",
+   "deliverable": "Quy trình 1 trang + câu mời tiếng Hàn + nội dung thẻ QR để in",
+   "priority": "cao",
+   "market": "kr",
+   "dependsOn": []
+  },
+  {
+   "key": "T5",
+   "assignee": "care",
+   "title": "Trả lời review tiếng Hàn trên Google và Naver",
+   "description": "Soạn câu trả lời tiếng Hàn riêng cho từng review, không dùng câu trả lời chung: cảm ơn và nhắc đúng chi tiết khách kể (con nhỏ, xoài, đón khách…). Có mẫu riêng cho review 1–3 sao: xin lỗi, nêu cách khắc phục, mời nhắn KakaoTalk.",
+   "deliverable": "Bộ mẫu trả lời + 20 câu trả lời mẫu cho các review gần nhất",
+   "priority": "trung bình",
+   "market": "kr",
+   "dependsOn": [
+    "T4"
+   ]
+  },
+  {
+   "key": "T6",
+   "assignee": "content",
+   "title": "12 bài Naver blog / Instagram tiếng Hàn trong 3 tháng",
+   "description": "Lên lịch và viết 12 bài, mỗi tuần 1 bài. Chủ đề: spa cho gia đình có con 3–8 tuổi, massage cho bà bầu, combo Grand World + Vinpearl Safari + massage, happy hour, hướng dẫn đặt lịch qua KakaoTalk, ưu đãi lần đầu −20%. Giọng văn tự nhiên như người Hàn viết, có từ khoá 푸꾸옥 마사지, 그랜드월드 마사지, 푸꾸옥 아이와 마사지.",
+   "deliverable": "Lịch 12 tuần + bài viết hoàn chỉnh của 4 tuần đầu",
+   "priority": "cao",
+   "market": "kr",
+   "dependsOn": [
+    "T1"
+   ]
+  },
+  {
+   "key": "T7",
+   "assignee": "content",
+   "title": "Thư mời hợp tác blogger bằng tiếng Hàn",
+   "description": "Viết tin nhắn mời blogger trong danh sách T2 tới trải nghiệm: quyền lợi (liệu trình miễn phí cho gia đình, đón tận nơi) và yêu cầu (bài Naver blog thật, ghi rõ được tài trợ theo quy định quảng cáo Hàn Quốc 협찬 표기).",
+   "deliverable": "3 mẫu thư mời + điều khoản hợp tác ngắn",
+   "priority": "trung bình",
+   "market": "kr",
+   "dependsOn": [
+    "T2"
+   ]
+  },
+  {
+   "key": "T8",
+   "assignee": "design",
+   "title": "Bộ hình ưu đãi tiếng Hàn",
+   "description": "Brief thiết kế: banner 첫 방문 20% / 1주일 내 재방문 30% / 해피아워 20% (ghi chú 할인 중복 불가) cho KakaoTalk Channel (ảnh bìa và bài đăng), Instagram 1:1 và 9:16, standee A4 tại quầy có QR KakaoTalk và QR review. Dùng màu và logo của merspaphuquoc.com.",
+   "deliverable": "Brief + nội dung chữ cho 5 kích thước + 5 prompt tạo ảnh",
+   "priority": "cao",
+   "market": "kr",
+   "dependsOn": [
+    "T3"
+   ]
+  },
+  {
+   "key": "T9",
+   "assignee": "video",
+   "title": "Kịch bản 3 clip dọc do Mer Spa tự quay",
+   "description": "Viết kịch bản Reels/Shorts 9:16, mỗi clip 20–30 giây, để thay các clip Instagram của tài khoản khác đang nhúng trên trang /ko/ bằng video của Mer: (1) gia đình có con nhỏ trong phòng gia đình, (2) xe đón từ khách sạn tới spa, (3) kết thúc với xoài và trà. Kèm phụ đề tiếng Hàn và shot list.",
+   "deliverable": "3 kịch bản + shot list + phụ đề tiếng Hàn",
+   "priority": "cao",
+   "market": "kr",
+   "dependsOn": []
+  },
+  {
+   "key": "T10",
+   "assignee": "ads",
+   "title": "Quảng cáo tìm kiếm tiếng Hàn dẫn về trang /ko/",
+   "description": "Đề xuất cấu trúc chiến dịch Naver Search Ads và Google Ads tiếng Hàn: từ khoá 푸꾸옥 마사지, 그랜드월드 마사지, 푸꾸옥 가족 마사지, 푸꾸옥 임산부 마사지, 푸꾸옥 키즈 마사지. Trang đích https://merspaphuquoc.com/ko/, nút chính là KakaoTalk. Quảng cáo nhắm lúc khách đang ở Phú Quốc (vị trí địa lý) và trước chuyến đi (tại Hàn Quốc). Có UTM và đề xuất ngân sách thử nghiệm 4 tuần để Owner duyệt.",
+   "deliverable": "Cấu trúc chiến dịch + 10 mẫu quảng cáo tiếng Hàn + ngân sách đề xuất + KPI chi phí/lượt nhắn Kakao",
+   "priority": "cao",
+   "market": "kr",
+   "dependsOn": [
+    "T3"
+   ]
+  },
+  {
+   "key": "T11",
+   "assignee": "dev",
+   "title": "Đo lường và SEO cho trang /ko/",
+   "description": "Kiểm tra GA4 (G-T5VVWKZ160) có ghi nhận lượt bấm KakaoTalk (sự kiện contact, page_language=ko). Hướng dẫn Owner đăng ký trang /ko/ với Naver Search Advisor (searchadvisor.naver.com) và gửi sitemap. Khi có file video .mp4 của Mer (T9), thay khung nhúng Instagram bằng video trực tiếp. Nguồn trang: repo mer-spa-website, file korean-page/build.py.",
+   "deliverable": "Checklist đã làm + hướng dẫn Naver Search Advisor từng bước",
+   "priority": "trung bình",
+   "market": "kr",
+   "dependsOn": [
+    "T9"
+   ]
+  }
+ ],
+ "company": {
+  "name": "Mer Spa Phu Quoc",
+  "website": "https://merspaphuquoc.com",
+  "product": "Spa massage, head spa, nail tại Grand World (TH2-09), Phú Quốc. Có phòng gia đình, massage trẻ em 3–8 tuổi, massage bà bầu, đón/trả miễn phí khách sạn trong 8 km phía Bắc. Mở cửa 10:00–23:00.",
+  "audience": "Khách du lịch Hàn Quốc (gia đình có con nhỏ, bà bầu), Trung Quốc, CIS, khách nói tiếng Anh",
+  "voice": "Ấm áp, chu đáo, chuyên nghiệp",
+  "notes": "Ưu đãi: khách lần đầu −20%, quay lại trong 7 ngày −30%, happy hour 10:00–14:00 −20%, viết review −10% lần sau. Không cộng dồn, mỗi lần chỉ chọn 1 ưu đãi. Đặt lịch tiếng Hàn qua KakaoTalk Channel: https://pf.kakao.com/_jxnBVn/chat. Trang tiếng Hàn: https://merspaphuquoc.com/ko/",
+  "markets": [
+   "cn",
+   "kr",
+   "cis",
+   "en"
+  ],
+  "marketsExtra": ""
+ }
+}
