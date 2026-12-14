@@ -535,7 +535,7 @@ function animate() {
 animate();
 
 // ================= Modals =================
-const openModal = id => { $('#' + id).classList.remove('hidden'); if (id === 'boardModal') renderBoardBody(); if (id === 'inboxModal') renderInbox(); if (id === 'settingsModal') fillSettings(); if (id === 'goalModal') renderGoalHistory(); if (id === 'marketModal') renderMarkets(); if (id === 'coordModal') renderCoord(); };
+const openModal = id => { if (!$('#' + id)) return; $('#' + id).classList.remove('hidden'); if (id === 'boardModal') renderBoardBody(); if (id === 'inboxModal') renderInbox(); if (id === 'settingsModal') fillSettings(); if (id === 'goalModal') renderGoalHistory(); if (id === 'marketModal') renderMarkets(); if (id === 'coordModal') renderCoord(); };
 const closeModal = id => $('#' + id).classList.add('hidden');
 document.querySelectorAll('.modal:not(#manualModal)').forEach(m => m.addEventListener('mousedown', e => { if (e.target === m) m.classList.add('hidden'); }));
 addEventListener('keydown', e => { if (e.key === 'Escape') { const open = [...document.querySelectorAll('.modal:not(.hidden):not(#manualModal)')].pop(); if (open) open.classList.add('hidden'); } });
@@ -768,7 +768,7 @@ function refresh() {
   drawWall();
   if (!$('#boardModal').classList.contains('hidden')) renderBoardBody();
   if (!$('#taskModal').classList.contains('hidden')) renderTask();
-  if (!$('#coordModal').classList.contains('hidden')) renderCoord();
+  if ($('#coordModal') && !$('#coordModal').classList.contains('hidden')) renderCoord();
   if (openId) { renderSideTasks(); renderSideHeader(); }
   if (!$('#goalModal').classList.contains('hidden')) renderGoalHistory();
   return g;
@@ -1020,7 +1020,7 @@ const isBlocked = (g, t) => t.status !== 'done' && (t.dependsOn || []).some(k =>
 function msState(m, today) { if (m.done) return ['done', '✔ Đã kiểm tra']; const n = dd(today, m.date); return n < 0 ? ['late', `Trễ ${-n} ngày`] : n === 0 ? ['due', 'Đến hạn hôm nay'] : ['soon', `Còn ${n} ngày`]; }
 
 function renderCoord() {
-  const el = $('#coordBody'); const g = activeGoal(); const today = todayISO();
+  const el = $('#coordBody'); if (!el) return; const g = activeGoal(); const today = todayISO();
   if (!g) { el.innerHTML = `<div class="card-h"><h2>🗓 Điều phối & Timeline</h2><button class="x" data-close>✕</button></div><p class="muted">Chưa có mục tiêu nào. Hãy giao mục tiêu cho CEO hoặc mở kế hoạch có sẵn.</p>`; return; }
   const T = g.tasks, n = T.length;
   const cnt = k => T.filter(t => t.status === k).length;
