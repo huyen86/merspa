@@ -1,0 +1,292 @@
+{
+  "id": "seo-maps-12w",
+  "goal": "SEO Google Maps 12 tuần cho Mer Spa Phu Quoc (khách Hàn Quốc)",
+  "direction": "Đạt top 5 trên ≥40% ô lưới ở các từ khoá tiếng Hàn quanh Grand World; tăng review thật và tín hiệu ngoài hợp lệ. Chi tiết trong tài liệu \"Mer Spa – Kế hoạch SEO Google Maps 12 tuần\" (Claude Docs).",
+  "deadline": "2027-03-14",
+  "budget": "Quảng cáo 200.000đ/ngày (Search 150.000đ + PMax 50.000đ)",
+  "kpi": "~1.450 review (+240), điểm ≥4,9, 150 ảnh, 24 bài đăng, 4 trang tiếng Hàn, 8–12 link thật",
+  "status": "planned",
+  "startDate": "2026-12-14",
+  "endDate": "2027-03-14",
+  "analysis": "Maps xếp hạng theo độ liên quan, khoảng cách và độ nổi bật. Hồ sơ, review và ảnh là phần chính; website, backlink và thông tin nhất quán trên nền tảng là phần hỗ trợ. Quảng cáo giữ vị trí ngay, SEO tích luỹ dần.",
+  "strategy": "## Chiến lược\n1. **Tuần 0–2:** đo số liệu gốc, chuẩn hoá hồ sơ, gỡ ưu đãi đổi review, chốt thông tin chuẩn.\n2. **Tuần 3–8:** review hợp lệ, ảnh, bài đăng, 4 trang tiếng Hàn, đồng nhất thông tin, tin đăng nền tảng đặt dịch vụ.\n3. **Tuần 9–12:** blogger và đối tác, đo lại, chốt bài học.\n\n**Nguyên tắc:** không mua review hay link, không ưu đãi đổi review, không nhồi từ khoá vào tên hồ sơ. Nhân sự AI soạn và chuẩn bị; Owner duyệt và đăng lên hồ sơ Google, trả lời review, thay đổi ngân sách.",
+  "kpis": [
+    "Review: 1.208 → ~1.450 sau 12 tuần",
+    "Điểm ≥ 4,9 · tỉ lệ trả lời 100% trong 48 giờ",
+    "Ảnh 60 → 100 → 150 · 24 bài đăng",
+    "Top 5 ≥ 40% ô lưới (đề xuất, chỉnh sau tuần 0)",
+    "Chỉ đường và gọi tăng 10–30%"
+  ],
+  "milestones": [
+    {
+      "date": "2026-12-17",
+      "title": "Xem báo cáo quảng cáo tuần đầu",
+      "owner": "Owner",
+      "checks": [
+        "Tỉ lệ hiển thị mất do ngân sách (mục tiêu dưới 30%)",
+        "Báo cáo truy vấn tìm kiếm: từ khoá rác cần chặn thêm",
+        "Số lượt chỉ đường, Kakao, WhatsApp",
+        "Quyết định giữ hay tăng ngân sách (đề xuất Search ~260.000đ/ngày)"
+      ]
+    },
+    {
+      "date": "2026-12-20",
+      "title": "Chốt tuần 0",
+      "owner": "Owner",
+      "checks": [
+        "Số liệu gốc đã có (S1)",
+        "Ưu đãi đổi review đã gỡ khỏi /ko/ (S4)",
+        "Chốt cách ghi tỉnh/địa chỉ (S3)",
+        "Mã số thuế Google Ads đã bổ sung, quảng cáo không bị tạm dừng"
+      ]
+    },
+    {
+      "date": "2027-01-17",
+      "title": "Mốc đo 1 (tuần 4)",
+      "owner": "Owner",
+      "checks": [
+        "Hồ sơ đủ 100%, 60 ảnh",
+        "Trả lời 100% review",
+        "Khoảng +80 review mới",
+        "Quét lưới so với tuần 0"
+      ]
+    },
+    {
+      "date": "2027-02-14",
+      "title": "Mốc đo 2 (tuần 8)",
+      "owner": "Owner",
+      "checks": [
+        "Khoảng +160 review, điểm ≥ 4,9",
+        "Lượt chỉ đường tăng ≥ 10%",
+        "4 trang tiếng Hàn đã lập chỉ mục",
+        "Thông tin nhất quán trên mọi nền tảng"
+      ]
+    },
+    {
+      "date": "2027-03-14",
+      "title": "Mốc đo 3 (tuần 12): chốt kết quả",
+      "owner": "Owner",
+      "checks": [
+        "Khoảng +240 review (≈1.450), 150 ảnh",
+        "Top 5 ≥ 40% ô lưới",
+        "8–12 link thật",
+        "Quyết định tiếp tục quý sau và ngân sách quảng cáo"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "key": "S1",
+      "assignee": "research",
+      "title": "Đo số liệu gốc tuần 0",
+      "description": "Chụp số liệu hồ sơ Google Business 3 tháng gần nhất (lượt xem, chỉ đường, gọi, truy vấn), đếm ảnh và bài đăng, quét lưới thứ hạng 5x5 quanh Grand World cho các từ khoá tiếng Hàn và tiếng Anh. Mở Google Search Console: báo cáo Liên hệ (link) và truy vấn vào /ko/. Đối chiếu số review thật của Crown Spa & Nail, Senses, Lion trên Maps.",
+      "deliverable": "Bảng số liệu tuần 0 để so sánh ở các mốc 4, 8, 12",
+      "priority": "cao",
+      "market": "kr",
+      "dependsOn": [],
+      "start": "2026-12-14",
+      "due": "2026-12-20"
+    },
+    {
+      "key": "S2",
+      "assignee": "dev",
+      "title": "Dữ liệu cấu trúc và theo dõi cho /ko/",
+      "description": "Thêm liên kết bản đồ (hasMap) và đường dẫn hồ sơ Google Maps vào sameAs cho /ko/, chạy kiểm tra Rich Results. Gắn tham số UTM vào liên kết Kakao trên hồ sơ Maps và kiểm tra GA4 ghi nhận. Trang tiếng Anh: chỉ chuẩn bị đề xuất, chờ Owner duyệt vì Owner đã chốt trang đó.",
+      "deliverable": "/ko/ qua kiểm tra, UTM chạy được, đề xuất cho trang tiếng Anh",
+      "priority": "cao",
+      "market": "kr",
+      "dependsOn": [],
+      "start": "2026-12-14",
+      "due": "2026-12-27"
+    },
+    {
+      "key": "S3",
+      "assignee": "content",
+      "title": "Chuẩn hoá hồ sơ Google Business và thông tin gốc",
+      "description": "Soạn lại mô tả hồ sơ (tối đa 750 ký tự) bằng tiếng Việt, Hàn, Anh; nhập đủ dịch vụ và giá khớp /ko/; chốt một cách ghi tên, địa chỉ, điện thoại, giờ, tỉnh (Kiên Giang hay An Giang, xem hồ sơ Google đang ghi gì). Không nhồi từ khoá vào tên hồ sơ.",
+      "deliverable": "Bản thông tin chuẩn + nội dung hồ sơ chờ Owner đăng",
+      "priority": "cao",
+      "market": "kr",
+      "dependsOn": [],
+      "start": "2026-12-14",
+      "due": "2026-12-27"
+    },
+    {
+      "key": "S4",
+      "assignee": "care",
+      "title": "Gỡ ưu đãi đổi review và soạn mẫu trả lời review",
+      "description": "Đề xuất cách gỡ ưu đãi \"viết review giảm 10%\" khỏi /ko/ (Google cấm ưu đãi đổi review). Soạn bộ mẫu trả lời review 5★ và 1–3★ bằng tiếng Hàn, mỗi câu nhắc đúng một chi tiết khách kể, không sao chép một câu.",
+      "deliverable": "Mẫu trả lời + văn bản thay thế ưu đãi",
+      "priority": "cao",
+      "market": "kr",
+      "dependsOn": [],
+      "start": "2026-12-14",
+      "due": "2026-12-20"
+    },
+    {
+      "key": "S5",
+      "assignee": "sales",
+      "title": "Quy trình xin review hợp lệ",
+      "description": "Soạn câu lễ tân nói bằng tiếng Hàn và tin KakaoTalk 18:00 hằng ngày, mời mọi khách (không chỉ khách khen), không kèm quà hay giảm giá. Hướng dẫn lễ tân đặt thẻ QR.",
+      "deliverable": "Kịch bản lễ tân, mẫu tin Kakao, quy tắc nên và không nên",
+      "priority": "cao",
+      "market": "kr",
+      "dependsOn": [],
+      "start": "2026-12-14",
+      "due": "2026-12-27"
+    },
+    {
+      "key": "S6",
+      "assignee": "design",
+      "title": "Thẻ QR xin review và ảnh đợt 1–2",
+      "description": "Thiết kế thẻ QR để quầy. Chuẩn bị 60 ảnh thật (mặt tiền, từng phòng, phòng gia đình, xe đón, xoài và trà, đội ngũ) đã chỉnh sáng và đặt tên có nghĩa.",
+      "deliverable": "Thẻ QR in được + 60 ảnh sẵn sàng đăng",
+      "priority": "cao",
+      "market": "kr",
+      "dependsOn": [
+        "S3"
+      ],
+      "start": "2026-12-21",
+      "due": "2027-01-03"
+    },
+    {
+      "key": "S7",
+      "assignee": "care",
+      "title": "Trả lời toàn bộ review chưa trả lời",
+      "description": "Soạn trả lời cho mọi review chưa có phản hồi, ưu tiên review tiếng Hàn và 1–3★, trong 48 giờ với review mới. Gom review sai thông tin để đề xuất chỉnh.",
+      "deliverable": "Mọi review có phản hồi, danh sách review cần báo cáo",
+      "priority": "cao",
+      "market": "kr",
+      "dependsOn": [
+        "S4"
+      ],
+      "start": "2026-12-21",
+      "due": "2027-01-10"
+    },
+    {
+      "key": "S8",
+      "assignee": "content",
+      "title": "24 bài đăng Google Business (2 bài mỗi tuần)",
+      "description": "Mỗi bài một chủ đề: ưu đãi một lựa chọn, phòng gia đình, massage trẻ em 3–8 tuổi, massage bà bầu, xe đón, head spa thảo mộc, happy hour 10:00–14:00. Kèm 1 ảnh thật và nút Kakao.",
+      "deliverable": "24 bài sẵn sàng theo lịch đăng",
+      "priority": "trung bình",
+      "market": "kr",
+      "dependsOn": [
+        "S3"
+      ],
+      "start": "2026-12-21",
+      "due": "2027-03-07"
+    },
+    {
+      "key": "S9",
+      "assignee": "dev",
+      "title": "4 trang tiếng Hàn riêng cho dịch vụ",
+      "description": "Massage trẻ em 3–8 tuổi, massage bà bầu, phòng gia đình, head spa thảo mộc. Mỗi trang có giá, thời gian, câu hỏi thường gặp, bản đồ, nút Kakao, hreflang. Gửi lên Search Console.",
+      "deliverable": "4 trang lên máy chủ và được lập chỉ mục",
+      "priority": "cao",
+      "market": "kr",
+      "dependsOn": [
+        "S2",
+        "S3"
+      ],
+      "start": "2026-12-28",
+      "due": "2027-01-24"
+    },
+    {
+      "key": "S10",
+      "assignee": "content",
+      "title": "Đồng nhất thông tin trên các nền tảng",
+      "description": "Rà soát Facebook, Instagram, Tripadvisor, Naver Travel, Gowabi, MyRealTrip, Kakao: cùng tên, địa chỉ, điện thoại, giờ mở cửa, danh mục. Lập bảng những chỗ lệch và nội dung sửa.",
+      "deliverable": "Bảng đối chiếu + nội dung sửa cho từng nền tảng",
+      "priority": "cao",
+      "market": "kr",
+      "dependsOn": [
+        "S3"
+      ],
+      "start": "2026-12-21",
+      "due": "2027-01-17"
+    },
+    {
+      "key": "S11",
+      "assignee": "video",
+      "title": "6 clip dọc tự quay",
+      "description": "Kịch bản và dựng 6 clip dọc (3 clip đợt tuần 4, 3 clip đợt tuần 8): phòng gia đình, massage trẻ em, xe đón, xoài và trà, head spa. Dùng đăng hồ sơ Maps và thay clip Instagram nhúng trên /ko/.",
+      "deliverable": "6 clip .mp4 dọc + mô tả đăng",
+      "priority": "trung bình",
+      "market": "kr",
+      "dependsOn": [
+        "S6"
+      ],
+      "start": "2027-01-11",
+      "due": "2027-02-14"
+    },
+    {
+      "key": "S12",
+      "assignee": "sales",
+      "title": "Đăng tin trên nền tảng đặt dịch vụ",
+      "description": "Soạn nội dung và ảnh cho Klook, Waug, Trip.com (MyRealTrip đã có). Owner quyết định phí hoa hồng từng nơi. Mỗi tin dùng thông tin chuẩn và liên kết về /ko/ nếu nền tảng cho phép.",
+      "deliverable": "3–4 tin đăng hoàn chỉnh chờ Owner duyệt",
+      "priority": "trung bình",
+      "market": "kr",
+      "dependsOn": [
+        "S10"
+      ],
+      "start": "2027-01-11",
+      "due": "2027-02-14"
+    },
+    {
+      "key": "S13",
+      "assignee": "content",
+      "title": "Thư xin vào bài \"spa Phú Quốc\" và mời blogger Naver",
+      "description": "3 thư xin được thêm vào các bài hướng dẫn spa tiếng Hàn (vietnamguide.co.kr, Vinpearl, VinWonders). Mời 5 blogger Naver đợt 1 và 5 người đợt 2, ghi rõ được tài trợ, kèm link về /ko/ và hồ sơ Maps. Không mua link.",
+      "deliverable": "Thư mẫu + danh sách gửi + bảng theo dõi trả lời",
+      "priority": "cao",
+      "market": "kr",
+      "dependsOn": [
+        "S3"
+      ],
+      "start": "2027-01-11",
+      "due": "2027-02-28"
+    },
+    {
+      "key": "S14",
+      "assignee": "sales",
+      "title": "Liên hệ 5 đối tác gần Grand World",
+      "description": "Khách sạn đã đón khách, cửa hàng lân cận, ban quản lý Grand World: đề nghị đặt link tới Mer trên trang \"gần đây\" hoặc đối tác. Chỉ xin link thật, không trao đổi link hàng loạt.",
+      "deliverable": "5 thư gửi, 2–5 link thật nếu được",
+      "priority": "trung bình",
+      "market": "kr",
+      "dependsOn": [
+        "S10"
+      ],
+      "start": "2027-01-25",
+      "due": "2027-02-28"
+    },
+    {
+      "key": "S15",
+      "assignee": "ads",
+      "title": "Phối hợp quảng cáo trong 12 tuần",
+      "description": "Theo dõi Search 150.000đ + PMax 50.000đ mỗi ngày: tỉ lệ hiển thị mất do ngân sách, truy vấn tìm kiếm, lượt chỉ đường và nhắn Kakao/WhatsApp. Báo cáo ngày 17/12 và hằng thứ Hai; đề xuất tăng ngân sách khi đủ dữ liệu. Mọi thay đổi chi tiêu cần Owner duyệt.",
+      "deliverable": "Báo cáo quảng cáo hằng tuần + đề xuất ngân sách",
+      "priority": "trung bình",
+      "market": "kr",
+      "dependsOn": [],
+      "start": "2026-12-14",
+      "due": "2027-03-14"
+    },
+    {
+      "key": "S16",
+      "assignee": "research",
+      "title": "Báo cáo đo lường hằng tuần và 3 mốc",
+      "description": "Mỗi thứ Hai gửi bảng 8 chỉ số (review tổng và mới, điểm, tỉ lệ trả lời, ảnh, lượt xem hồ sơ, chỉ đường, gọi, khách đặt qua Kakao có UTM). Tuần 4, 8, 12 quét lại lưới thứ hạng và đối chiếu tuần 0.",
+      "deliverable": "Báo cáo hằng tuần + 3 báo cáo mốc",
+      "priority": "cao",
+      "market": "kr",
+      "dependsOn": [
+        "S1"
+      ],
+      "start": "2026-12-21",
+      "due": "2027-03-14"
+    }
+  ]
+}

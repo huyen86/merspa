@@ -19,6 +19,7 @@
   <nav>
     <button class="primary" data-act="newGoal">🎯 Giao mục tiêu</button>
     <button data-open="boardModal">📋 Bảng công việc <span id="taskCount" class="pill">0</span></button>
+    <button data-open="coordModal">🗓 Điều phối & Timeline</button>
     <button data-open="marketModal">🌏 Thị trường</button>
     <button data-open="inboxModal">💬 Hộp thư kênh <span id="inboxCount" class="pill">0</span></button>
     <button data-open="settingsModal">⚙️ Cài đặt</button>
@@ -70,6 +71,9 @@
 
 <!-- Board modal -->
 <div class="modal hidden" id="boardModal"><div class="card wide panel" id="boardBody"></div></div>
+
+<!-- Coordination / timeline modal -->
+<div class="modal hidden" id="coordModal"><div class="card wide panel" id="coordBody"></div></div>
 
 <!-- Task modal -->
 <div class="modal hidden" id="taskModal"><div class="card mid panel" id="taskBody"></div></div>

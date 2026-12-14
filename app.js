@@ -535,7 +535,7 @@ function animate() {
 animate();
 
 // ================= Modals =================
-const openModal = id => { $('#' + id).classList.remove('hidden'); if (id === 'boardModal') renderBoardBody(); if (id === 'inboxModal') renderInbox(); if (id === 'settingsModal') fillSettings(); if (id === 'goalModal') renderGoalHistory(); if (id === 'marketModal') renderMarkets(); };
+const openModal = id => { $('#' + id).classList.remove('hidden'); if (id === 'boardModal') renderBoardBody(); if (id === 'inboxModal') renderInbox(); if (id === 'settingsModal') fillSettings(); if (id === 'goalModal') renderGoalHistory(); if (id === 'marketModal') renderMarkets(); if (id === 'coordModal') renderCoord(); };
 const closeModal = id => $('#' + id).classList.add('hidden');
 document.querySelectorAll('.modal:not(#manualModal)').forEach(m => m.addEventListener('mousedown', e => { if (e.target === m) m.classList.add('hidden'); }));
 addEventListener('keydown', e => { if (e.key === 'Escape') { const open = [...document.querySelectorAll('.modal:not(.hidden):not(#manualModal)')].pop(); if (open) open.classList.add('hidden'); } });
@@ -768,6 +768,7 @@ function refresh() {
   drawWall();
   if (!$('#boardModal').classList.contains('hidden')) renderBoardBody();
   if (!$('#taskModal').classList.contains('hidden')) renderTask();
+  if (!$('#coordModal').classList.contains('hidden')) renderCoord();
   if (openId) { renderSideTasks(); renderSideHeader(); }
   if (!$('#goalModal').classList.contains('hidden')) renderGoalHistory();
   return g;
@@ -778,7 +779,7 @@ function renderBoardBody() {
   const n = g.tasks.length, d = g.tasks.filter(t => t.status === 'done').length, r = g.tasks.filter(t => t.status === 'review').length;
   const pct = n ? Math.round((d + r * 0.6) / n * 100) : 0;
   const cols = [['todo', 'Chờ làm'], ['doing', 'Đang làm'], ['review', 'Chờ duyệt'], ['done', 'Hoàn thành']];
-  const card = t => { const a = agent(t.assignee); return `<div class="tcard ${t.status}" data-task="${g.id}:${t.id}"><div class="chips">${chipAgent(a)}<span class="chip">${esc(t.key)}</span>${marketChip(t.market)}${t.priority === 'cao' ? '<span class="chip" style="color:#fca5a5">ưu tiên cao</span>' : ''}</div><div class="t">${esc(t.title)}</div><div class="muted">${esc(t.deliverable)}</div>${t.dependsOn.length ? `<div class="muted">↳ cần ${esc(t.dependsOn.join(', '))}</div>` : ''}${t.status === 'error' ? `<div class="muted" style="color:#fca5a5">⚠️ ${esc(t.error)}</div>` : ''}${(t.status === 'todo' || t.status === 'error') && !running ? `<button class="sm" data-act="tRun" data-ref="${g.id}:${t.id}">▶ Chạy việc này</button>` : ''}</div>`; };
+  const card = t => { const a = agent(t.assignee); return `<div class="tcard ${t.status}" data-task="${g.id}:${t.id}"><div class="chips">${chipAgent(a)}<span class="chip">${esc(t.key)}</span>${marketChip(t.market)}${t.priority === 'cao' ? '<span class="chip" style="color:#fca5a5">ưu tiên cao</span>' : ''}${t.due ? `<span class="chip" style="${t.status !== 'done' && t.due < todayISO() ? 'color:#fca5a5' : ''}">hạn ${fmtD(t.due)}</span>` : ''}</div><div class="t">${esc(t.title)}</div><div class="muted">${esc(t.deliverable)}</div>${t.dependsOn.length ? `<div class="muted">↳ cần ${esc(t.dependsOn.join(', '))}</div>` : ''}${t.status === 'error' ? `<div class="muted" style="color:#fca5a5">⚠️ ${esc(t.error)}</div>` : ''}${(t.status === 'todo' || t.status === 'error') && !running ? `<button class="sm" data-act="tRun" data-ref="${g.id}:${t.id}">▶ Chạy việc này</button>` : ''}</div>`; };
   const prevNew = $('#newTT')?.value || '';
   const mFilter = activeMarkets().length ? `<div class="chips" style="margin-top:12px"><span class="muted">Lọc thị trường:</span>${['all', ...activeMarkets()].map(m => `<button class="sm" data-act="mFilter" data-m="${m}" style="${boardMarket === m ? 'background:rgba(124,156,255,.35)' : ''}">${m === 'all' ? 'Tất cả' : MARKETS[m].code + ' (' + g.tasks.filter(t => t.market === m).length + ')'}</button>`).join('')}</div>` : '';
   el.innerHTML = `
@@ -1005,6 +1006,102 @@ function applyBranding() {
   const b = $('#modeBadge'); b.textContent = isDemo() ? 'DEMO' : S.settings.provider === 'manual' ? 'THỦ CÔNG' : 'LIVE · ' + (S.settings.model || S.settings.provider); b.classList.toggle('live', !isDemo());
 }
 
+// ================= Điều phối & Timeline =================
+const DAY = 864e5;
+const isoD = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const todayISO = () => isoD(new Date());
+const pd = s => { const [y, m, d] = String(s).split('-').map(Number); return Date.UTC(y, m - 1, d); };
+const dd = (a, b) => Math.round((pd(b) - pd(a)) / DAY);
+const addD = (s, n) => new Date(pd(s) + n * DAY).toISOString().slice(0, 10);
+const fmtD = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '';
+const TK_COL = { todo: '#64748b', doing: '#f59e0b', review: '#a78bfa', done: '#22c55e', error: '#ef4444', late: '#ef4444' };
+const deptOf = id => agent(id)?.dept || 'lead';
+const isBlocked = (g, t) => t.status !== 'done' && (t.dependsOn || []).some(k => { const x = g.tasks.find(y => String(y.key) === String(k)); return x && x.status !== 'done'; });
+function msState(m, today) { if (m.done) return ['done', '✔ Đã kiểm tra']; const n = dd(today, m.date); return n < 0 ? ['late', `Trễ ${-n} ngày`] : n === 0 ? ['due', 'Đến hạn hôm nay'] : ['soon', `Còn ${n} ngày`]; }
+
+function renderCoord() {
+  const el = $('#coordBody'); const g = activeGoal(); const today = todayISO();
+  if (!g) { el.innerHTML = `<div class="card-h"><h2>🗓 Điều phối & Timeline</h2><button class="x" data-close>✕</button></div><p class="muted">Chưa có mục tiêu nào. Hãy giao mục tiêu cho CEO hoặc mở kế hoạch có sẵn.</p>`; return; }
+  const T = g.tasks, n = T.length;
+  const cnt = k => T.filter(t => t.status === k).length;
+  const late = T.filter(t => t.status !== 'done' && t.due && t.due < today);
+  const pct = n ? Math.round((cnt('done') + cnt('review') * 0.6) / n * 100) : 0;
+  const ms = (g.milestones || []).slice().sort((a, b) => a.date.localeCompare(b.date));
+  const dated = T.filter(t => t.start && t.due);
+  const from = g.startDate || (dated.length ? dated.map(t => t.start).sort()[0] : today);
+  const to = [g.endDate, ...dated.map(t => t.due), ...ms.map(m => m.date)].filter(Boolean).sort().pop() || addD(from, 28);
+  const weeks = Math.max(1, Math.ceil((dd(from, to) + 1) / 7)), total = weeks * 7;
+  const pos = s => Math.max(0, Math.min(100, dd(from, s) / total * 100));
+  const elapsed = Math.max(0, Math.min(100, Math.round(dd(from, today) / total * 100)));
+  const left = g.endDate || g.deadline?.match(/\d{4}-\d{2}-\d{2}/)?.[0];
+  const todayPos = dd(from, today) >= 0 && dd(from, today) <= total ? pos(today) : null;
+  const dnames = { sales: 'Tư vấn & CSKH', mkt: 'Marketing', it: 'IT', rd: 'R&D Thị trường' };
+  const depts = Object.keys(dnames);
+
+  // --- Phòng ban
+  const deptRows = depts.map(k => {
+    const ts = T.filter(t => deptOf(t.assignee) === k); const m = ts.length;
+    const c = s => ts.filter(t => t.status === s).length; const l = ts.filter(t => t.status !== 'done' && t.due && t.due < today).length;
+    const staff = AGENTS.filter(a => a.dept === k && !a.human).map(a => { const x = ts.filter(t => t.assignee === a.id && t.status !== 'done').length; return `${esc(a.name.split(' – ')[0])}: ${x}`; }).join(' · ');
+    const p = m ? Math.round((c('done') + c('review') * 0.6) / m * 100) : 0;
+    return `<tr><td><b style="color:${hex(DEPTS[k].color)}">${dnames[k]}</b><div class="muted">${staff}</div></td><td>${m}</td><td>${c('done')}</td><td>${c('doing')}</td><td>${c('review')}</td><td style="${l ? 'color:#fca5a5;font-weight:700' : ''}">${l}</td><td style="min-width:110px"><div class="progress" style="margin:0"><div style="width:${p}%"></div></div><div class="muted">${p}%</div></td></tr>`;
+  }).join('');
+
+  // --- Gantt
+  const weekHead = Array.from({ length: weeks }, (_, w) => `<div class="gw"><span>${fmtD(addD(from, w * 7))}</span></div>`).join('');
+  const msMarks = ms.map(m => { const [st, lb] = msState(m, today); return `<i class="gm ${st}" style="left:${pos(m.date)}%" title="${esc(m.title)} · ${fmtD(m.date)} · ${lb}">◆</i>`; }).join('');
+  const todayLine = todayPos == null ? '' : `<b class="gt" style="left:${todayPos}%"></b>`;
+  const gRows = depts.map(k => {
+    const ts = T.filter(t => deptOf(t.assignee) === k); if (!ts.length) return '';
+    return `<div class="gdept" style="color:${hex(DEPTS[k].color)}">${dnames[k]}</div>` + ts.map(t => {
+      const st = t.status !== 'done' && t.due && t.due < today ? 'late' : t.status; const a = agent(t.assignee);
+      const bar = t.start && t.due ? `<span class="gb" data-task="${g.id}:${t.id}" style="left:${pos(t.start)}%;width:${Math.max(1.2, (dd(t.start, t.due) + 1) / total * 100)}%;background:${TK_COL[st]}" title="${esc(t.title)} · ${fmtD(t.start)}→${fmtD(t.due)}"></span>` : '<span class="muted" style="position:absolute;left:6px;top:3px;font-size:11px">chưa đặt hạn</span>';
+      return `<div class="grow"><div class="gl" data-task="${g.id}:${t.id}"><span class="dot" style="background:${aColor(a)}"></span>${esc(t.key)} · ${esc(t.title)}</div><div class="gtrack" style="--w:${weeks}">${bar}${todayLine}</div></div>`;
+    }).join('');
+  }).join('');
+
+  // --- Mốc kiểm tra
+  const msRows = ms.map(m => { const [st, lb] = msState(m, today); return `<div class="ms ${st}"><div class="msh"><b>${fmtD(m.date)}</b><span>${esc(m.title)}</span><span class="chip">${lb}</span><span class="chip">${esc(m.owner || 'Owner')} kiểm tra</span><button class="sm ${m.done ? '' : 'primary'}" data-cact="msToggle" data-ref="${m.id}">${m.done ? '↩ Bỏ đánh dấu' : '✔ Đã kiểm tra'}</button></div>${(m.checks || []).length ? `<ul>${m.checks.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}</div>`; }).join('') || '<p class="muted">Chưa có mốc kiểm tra.</p>';
+
+  // --- Điều phối
+  const lst = (title, arr, cls = '') => `<div class="box plain ${cls}"><b>${title} (${arr.length})</b>${arr.length ? arr.map(t => `<div class="ci" data-task="${g.id}:${t.id}">${esc(t.key)} · ${esc(t.title)} <span class="muted">— ${esc(agent(t.assignee).name.split(' – ')[0])}${t.due ? ', hạn ' + fmtD(t.due) : ''}</span></div>`).join('') : '<div class="muted">Không có</div>'}</div>`;
+  const soon = T.filter(t => t.status !== 'done' && t.due && t.due >= today && dd(today, t.due) <= 7);
+  const blocked = T.filter(t => isBlocked(g, t));
+  const waiting = T.filter(t => t.status === 'review' || t.status === 'error');
+  const log2 = S.log.filter(l => ['ceo', 'owner'].includes(l.agentId) || /Duyệt|Nộp kết quả|Cần Owner/.test(l.text)).slice(-12).reverse().map(l => `<div class="ci"><span class="muted">${new Date(l.ts).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })} ${new Date(l.ts).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</span> · <b>${esc((agent(l.agentId) || AGENTS[0]).name)}</b> ${esc(l.text)}</div>`).join('') || '<div class="muted">Chưa có.</div>';
+
+  // --- Giao việc
+  const assignRows = T.map(t => `<tr><td>${esc(t.key)}</td><td>${esc(t.title)}</td><td><select data-cf="assignee" data-ref="${g.id}:${t.id}">${WORKERS.map(w => `<option value="${w}" ${w === t.assignee ? 'selected' : ''}>${esc(agent(w).name.split(' – ')[0])} · ${esc(DEPTS[agent(w).dept].name)}</option>`).join('')}</select></td><td><input type="date" data-cf="start" data-ref="${g.id}:${t.id}" value="${t.start || ''}"></td><td><input type="date" data-cf="due" data-ref="${g.id}:${t.id}" value="${t.due || ''}"></td><td><span class="chip" style="color:${TK_COL[t.status]}">${STATUS_T[t.status]}</span></td></tr>`).join('');
+
+  el.innerHTML = `
+  <div class="card-h"><h2>🗓 Điều phối & Timeline · ${esc(g.goal)}</h2>${S.goals.length > 1 ? `<select id="goalSelC" style="width:auto;max-width:260px">${S.goals.map(x => `<option value="${x.id}" ${x.id === g.id ? 'selected' : ''}>${esc(x.goal.slice(0, 60))}</option>`).join('')}</select>` : ''}<button class="x" data-close>✕</button></div>
+  <div class="kpis"><div><b>${pct}%</b><span>Tiến độ hoàn thành</span></div><div><b>${elapsed}%</b><span>Thời gian đã trôi (${fmtD(from)} → ${fmtD(to)})</span></div><div><b>${cnt('done')}/${n}</b><span>Việc hoàn thành</span></div><div style="${late.length ? 'color:#fca5a5' : ''}"><b>${late.length}</b><span>Việc trễ hạn</span></div><div><b>${waiting.length}</b><span>Chờ duyệt / lỗi</span></div></div>
+  <div class="progress"><div style="width:${pct}%"></div></div>
+  <div class="actions"><button data-act="runAll" ${running ? 'disabled' : ''}>▶ Chạy các việc còn lại</button><button data-act="reviewAll" ${running || !cnt('review') ? 'disabled' : ''}>🧐 CEO review ${cnt('review')} kết quả</button><button data-act="report">📑 Họp tổng kết: CEO báo cáo</button><button data-open="boardModal">📋 Bảng công việc</button></div>
+  <h3>1. Phòng ban</h3><div class="tw"><table class="ct"><tr><th>Phòng ban · nhân sự (việc đang mở)</th><th>Việc</th><th>Xong</th><th>Đang làm</th><th>Chờ duyệt</th><th>Trễ</th><th>Tiến độ</th></tr>${deptRows}</table></div>
+  <h3>2. Timeline</h3>
+  <div class="gantt"><div class="grow ghead"><div class="gl muted">Mốc kiểm tra ◆ · Hôm nay ${fmtD(today)}</div><div class="gtrack" style="--w:${weeks}"><div class="gweeks">${weekHead}</div>${msMarks}${todayLine}</div></div>${gRows}</div>
+  <div class="muted" style="margin-top:6px">Màu thanh: <span style="color:${TK_COL.todo}">■ chờ</span> <span style="color:${TK_COL.doing}">■ đang làm</span> <span style="color:${TK_COL.review}">■ chờ duyệt</span> <span style="color:${TK_COL.done}">■ xong</span> <span style="color:${TK_COL.late}">■ trễ hạn</span> · bấm vào thanh/việc để mở</div>
+  <h3>3. Mốc kiểm tra kết quả</h3>${msRows}
+  <h3>4. Điều phối hôm nay</h3><div class="cgrid">${lst('⚠️ Trễ hạn', late, 'bad')}${lst('🧐 Chờ duyệt / lỗi', waiting)}${lst('🔒 Bị chặn do phụ thuộc', blocked)}${lst('📅 Đến hạn trong 7 ngày', soon)}</div>
+  <h3>5. Giao việc & lịch</h3><div class="tw"><table class="ct"><tr><th>Mã</th><th>Việc</th><th>Người nhận</th><th>Bắt đầu</th><th>Hạn</th><th>Trạng thái</th></tr>${assignRows}</table></div>
+  <h3>6. Lịch sử điều phối</h3><div class="box plain">${log2}</div>`;
+  const sel = $('#goalSelC'); if (sel) sel.onchange = () => { S.activeGoal = sel.value; save(); refresh(); };
+}
+$('#coordBody')?.addEventListener('change', e => {
+  const f = e.target.closest('[data-cf]'); if (!f) return;
+  const { t, g } = findTask(f.dataset.ref); if (!t) return;
+  const k = f.dataset.cf, v = f.value;
+  if (k === 'assignee') { t.assignee = v; log('owner', `Giao ${t.key} cho ${agent(v).name}`); }
+  else if (k === 'start' || k === 'due') { t[k] = v; if (t.start && t.due && t.start > t.due) { if (k === 'due') t.start = t.due; else t.due = t.start; } log('owner', `Đặt ${k === 'due' ? 'hạn' : 'ngày bắt đầu'} ${t.key}: ${v ? fmtD(v) : 'bỏ trống'}`); }
+  save(); refresh();
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-cact]'); if (!b) return;
+  const g = activeGoal(); const m = g?.milestones?.find(x => x.id === b.dataset.ref); if (!m) return;
+  m.done = !m.done; log('owner', (m.done ? 'Đã kiểm tra mốc: ' : 'Mở lại mốc: ') + m.title); save(); refresh();
+});
+
 // ================= Global click delegation =================
 document.addEventListener('click', async e => {
   const t = e.target;
@@ -1110,12 +1207,19 @@ async function loadPlanFromUrl() {
     if (!g) {
       const keys = new Set((p.tasks || []).map(t => String(t.key)));
       g = { id: p.id, goal: p.goal, direction: p.direction || '', deadline: p.deadline || '', budget: p.budget || '', kpi: p.kpi || '', createdAt: Date.now(), status: 'planned', analysis: p.analysis || '', strategy: p.strategy || '', kpis: p.kpis || [],
-        tasks: (p.tasks || []).map(t => ({ id: uid(), key: String(t.key), title: t.title, assignee: WORKERS.includes(t.assignee) ? t.assignee : 'research', description: t.description || '', deliverable: t.deliverable || '', priority: t.priority || 'trung bình', market: MARKETS[t.market] ? t.market : 'all', dependsOn: (t.dependsOn || []).map(String).filter(k => keys.has(k)), status: 'todo', output: '', review: '', revisions: 0 })) };
+        startDate: p.startDate || '', endDate: p.endDate || '', milestones: (p.milestones || []).map(m => ({ id: uid(), date: m.date, title: m.title, checks: m.checks || [], owner: m.owner || 'Owner', done: false })),
+        tasks: (p.tasks || []).map(t => ({ id: uid(), key: String(t.key), start: t.start || '', due: t.due || '', title: t.title, assignee: WORKERS.includes(t.assignee) ? t.assignee : 'research', description: t.description || '', deliverable: t.deliverable || '', priority: t.priority || 'trung bình', market: MARKETS[t.market] ? t.market : 'all', dependsOn: (t.dependsOn || []).map(String).filter(k => keys.has(k)), status: 'todo', output: '', review: '', revisions: 0 })) };
       S.goals.unshift(g);
       log('owner', 'Giao mục tiêu: ' + g.goal);
       log('ceo', `Đã nhận kế hoạch & chia ${g.tasks.length} đầu việc cho các phòng ban — Owner bấm ▶ để bắt đầu`);
     }
-    S.activeGoal = g.id; save(); applyBranding(); refresh(); openModal('boardModal');
+    else { // kế hoạch đã nạp trước đó: bổ sung ngày & mốc, không đụng tới kết quả đã có
+      if (p.startDate && !g.startDate) g.startDate = p.startDate;
+      if (p.endDate && !g.endDate) g.endDate = p.endDate;
+      if (!g.milestones && p.milestones) g.milestones = p.milestones.map(m => ({ id: uid(), date: m.date, title: m.title, checks: m.checks || [], owner: m.owner || 'Owner', done: false }));
+      for (const pt of p.tasks || []) { const t = g.tasks.find(x => String(x.key) === String(pt.key)); if (t) { if (!t.start && pt.start) t.start = pt.start; if (!t.due && pt.due) t.due = pt.due; } }
+    }
+    S.activeGoal = g.id; save(); applyBranding(); refresh(); openModal(name.startsWith('seo') || p.milestones ? 'coordModal' : 'boardModal');
   } catch (e) { log('ceo', 'Không tải được kế hoạch "' + name + '": ' + e.message, 'err'); }
 }
 
